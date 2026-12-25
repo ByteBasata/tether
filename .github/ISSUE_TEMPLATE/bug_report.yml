@@ -1,0 +1,79 @@
+name: Bug report
+description: Report something that does not work in Tether.
+title: "[Bug]: "
+labels: ["bug", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for helping make Tether better. Please do not paste personal
+        information, pairing PINs, or screenshots of private windows.
+  - type: input
+    id: version
+    attributes:
+      label: Tether version
+      description: Desktop version, Tablet versionCode, or the commit hash.
+      placeholder: "Desktop 1.0.0 / Tablet 1 (1.0.0)"
+    validations:
+      required: true
+  - type: dropdown
+    id: component
+    attributes:
+      label: Component
+      options:
+        - Desktop app (Windows)
+        - Web Player HUD (browser)
+        - Android companion
+        - Installer / Setup
+        - CLI (tether)
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: What did you do, step by step?
+      placeholder: |
+        1. Open Tether on the PC
+        2. Open the link on the tablet
+        3. Tap ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+      description: Include the exact error or what you saw instead.
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: Windows version, tablet model and Android version, browser, network profile (Private / Public).
+      placeholder: "Windows 11 23H2, Android 10 tablet, Chrome 131, Private network"
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs (optional)
+      description: |
+        Desktop log is at `%TEMP%\tether_debug.log`. Remove anything private before pasting.
+      render: text
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checks
+      options:
+        - label: I searched existing issues and did not find a duplicate.
+          required: true
+        - label: I removed private or personal information from screenshots and logs.
+          required: true

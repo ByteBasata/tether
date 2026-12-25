@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The texts of the Tether companion. English product UI matching Desktop. -->
+<resources>
+    <string name="app_name">Tether</string>
+    <string name="tagline">Your screen and sound, one local link</string>
+    <string name="version_label">Version %1$s</string>
+    <string name="screen_channel">Screen sharing</string>
+    <string name="screen_channel_note">Shown while the tablet screen is sent to the PC.</string>
+    <string name="screen_live">Sharing the tablet screen</string>
+    <string name="screen_live_note">Tether is sending this screen to the PC.</string>
+    <string name="address_hint">192.168.1.2</string>
+    <string name="connect_hint">Open Tether on the PC and keep both on the same Wi-Fi. Screen and sound share one address.</string>
+    <string name="or_address">PC address</string>
+    <string name="address_invalid">Type the address of the PC first.</string>
+    <string name="not_reachable">The PC did not answer. Check the address and the network.</string>
+    <string name="scan">Scan QR code</string>
+    <string name="scan_hint">Point the camera at the code on the PC screen.</string>
+    <string name="scan_cancel">Cancel</string>
+    <string name="scan_unavailable">The camera is not available. Use Find on network instead.</string>
+    <string name="find">Find on network</string>
+    <string name="searching">Looking for the PC on this network…</string>
+    <string name="found">PC found on network</string>
+    <string name="not_found">No PC answered. Scan the code or type the address.</string>
+    <string name="camera_denied">Camera permission is off. Use Find on network or type the address.</string>
+    <string name="lan_only">Tether works on the local network only. That address is not on it.</string>
+    <string name="screen_unavailable">The screen cannot be shared right now.</string>
+    <string name="mic_denied">Microphone permission is off. The tablet microphone cannot be sent.</string>
+</resources>

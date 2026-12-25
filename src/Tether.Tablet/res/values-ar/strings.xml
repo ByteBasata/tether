@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- نصوص تطبيق Tether على الجهاز اللوحي. لغة الجهاز تختار الملف. -->
+<resources>
+    <string name="app_name">Tether</string>
+    <string name="tagline">شاشة الكمبيوتر وصوته، مباشرة</string>
+    <string name="version_label">الإصدار %1$s</string>
+    <string name="screen_channel">مشاركة الشاشة</string>
+    <string name="screen_channel_note">تظهر أثناء إرسال شاشة الجهاز إلى الكمبيوتر.</string>
+    <string name="screen_live">مشاركة شاشة الجهاز</string>
+    <string name="screen_live_note">Tether يرسل هذه الشاشة إلى الكمبيوتر.</string>
+    <string name="address_hint">192.168.1.2</string>
+    <string name="connect_hint">افتح Tether على الكمبيوتر واترك الجهازين على نفس الشبكة. الشاشة والصوت على عنوان واحد.</string>
+    <string name="or_address">أو اكتب عنوان الكمبيوتر</string>
+    <string name="address_invalid">اكتب عنوان الكمبيوتر أولاً.</string>
+    <string name="not_reachable">الكمبيوتر لم يرد. تحقق من العنوان والشبكة.</string>
+    <string name="scan">امسح الرمز</string>
+    <string name="scan_hint">وجّه الكاميرا إلى الرمز على شاشة الكمبيوتر.</string>
+    <string name="scan_cancel">إلغاء</string>
+    <string name="scan_unavailable">الكاميرا غير متاحة. استخدم البحث في الشبكة.</string>
+    <string name="find">ابحث في الشبكة</string>
+    <string name="searching">أبحث عن الكمبيوتر في هذه الشبكة…</string>
+    <string name="found">تم العثور على الكمبيوتر</string>
+    <string name="not_found">لم يرد أي كمبيوتر. امسح الرمز أو اكتب العنوان.</string>
+    <string name="camera_denied">إذن الكاميرا مغلق. استخدم البحث في الشبكة أو اكتب العنوان.</string>
+    <string name="lan_only">Tether يعمل على الشبكة المحلية فقط. هذا العنوان ليس عليها.</string>
+    <string name="screen_unavailable">لا يمكن مشاركة الشاشة الآن.</string>
+    <string name="mic_denied">إذن الميكروفون مغلق. لا يمكن إرسال ميكروفون الجهاز.</string>
+</resources>

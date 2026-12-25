@@ -1,0 +1,424 @@
+<Window x:Class="Tether.Setup.SetupWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
+        Title="Tether Setup" Width="840" Height="590" MinWidth="780" MinHeight="550"
+        WindowStartupLocation="CenterScreen" WindowStyle="None" ResizeMode="CanMinimize"
+        ShowInTaskbar="True" Background="Transparent" UseLayoutRounding="True"
+        SnapsToDevicePixels="True"
+        Foreground="{DynamicResource TetherTextBrush}" FontFamily="Segoe UI Variable Text, Segoe UI">
+
+  <shell:WindowChrome.WindowChrome>
+    <shell:WindowChrome CaptionHeight="0" ResizeBorderThickness="0" GlassFrameThickness="-1"
+                        CornerRadius="8" UseAeroCaptionButtons="False" />
+  </shell:WindowChrome.WindowChrome>
+
+  <Border CornerRadius="8" ClipToBounds="True" Background="{DynamicResource TetherWindowBrush}">
+    <Grid>
+      <!-- Exact Tether "Projection Booth at Dusk" ambient light leaks -->
+      <Grid IsHitTestVisible="False" ClipToBounds="True">
+        <Ellipse Width="600" Height="600" HorizontalAlignment="Left" VerticalAlignment="Top"
+                 Margin="-120,-190,0,0" Fill="{DynamicResource TetherGlowRoseBrush}" />
+        <Ellipse Width="640" Height="640" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                 Margin="0,0,-170,-220" Fill="{DynamicResource TetherGlowMintBrush}" />
+        <Ellipse Width="520" Height="520" HorizontalAlignment="Right" VerticalAlignment="Top"
+                 Margin="0,60,-70,0" Fill="{DynamicResource TetherGlowVioletBrush}" />
+      </Grid>
+
+      <Grid>
+        <Grid.RowDefinitions>
+          <RowDefinition Height="64" />
+          <RowDefinition Height="*" />
+          <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- Custom Tether Titlebar -->
+        <Grid Grid.Row="0" Margin="22,0,12,0" Background="Transparent"
+              MouseLeftButtonDown="DragArea_MouseLeftButtonDown">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="Auto" />
+          </Grid.ColumnDefinitions>
+
+          <Image Grid.Column="0" Width="30" Height="26" VerticalAlignment="Center"
+                 RenderOptions.BitmapScalingMode="HighQuality"
+                 Source="Assets/tether-mark.png" />
+
+          <StackPanel Grid.Column="1" Margin="11,0,0,0" VerticalAlignment="Center">
+            <TextBlock Text="Tether Setup" FontSize="17" FontWeight="SemiBold" />
+            <TextBlock Text="Version 1.0 · Local screen and sound" FontSize="10.5"
+                       Foreground="{DynamicResource TetherMutedBrush}" Margin="0,1,0,0" />
+          </StackPanel>
+
+          <!-- Live Theme Switcher pill (Sun / Moon / Monitor) -->
+          <Border Grid.Column="2" CornerRadius="14" Padding="4" Margin="0,0,12,0"
+                  VerticalAlignment="Center" Background="{DynamicResource TetherChipBrush}"
+                  shell:WindowChrome.IsHitTestVisibleInChrome="True">
+            <StackPanel Orientation="Horizontal">
+              <Button x:Name="ThemeLightBtn" Style="{StaticResource TetherTabButton}" Width="30" Height="26" Padding="0"
+                      ToolTip="Light" AutomationProperties.Name="Light theme" Click="ThemeLight_Click">
+                <Path Data="{StaticResource GeoSun}" Style="{StaticResource TetherIcon}" Width="12" Height="12" />
+              </Button>
+              <Button x:Name="ThemeDarkBtn" Style="{StaticResource TetherTabButton}" Width="30" Height="26" Padding="0"
+                      ToolTip="Dark" AutomationProperties.Name="Dark theme" Click="ThemeDark_Click">
+                <Path Data="{StaticResource GeoMoon}" Style="{StaticResource TetherIcon}" Width="12" Height="12" />
+              </Button>
+              <Button x:Name="ThemeSystemBtn" Style="{StaticResource TetherTabButton}" Width="30" Height="26" Padding="0"
+                      ToolTip="Follow Windows" AutomationProperties.Name="Follow Windows theme" Click="ThemeSystem_Click">
+                <Path Data="{StaticResource GeoMonitor}" Style="{StaticResource TetherIcon}" Width="12" Height="12" />
+              </Button>
+            </StackPanel>
+          </Border>
+
+          <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center">
+            <Button Style="{StaticResource TetherTitleButton}" ToolTip="Minimize"
+                    AutomationProperties.Name="Minimize"
+                    shell:WindowChrome.IsHitTestVisibleInChrome="True" Click="Minimize_Click">
+              <Path Data="{StaticResource GeoMinus}" Style="{StaticResource TetherIcon}" Width="13" Height="13" />
+            </Button>
+            <Button x:Name="CloseTitleBtn" Style="{StaticResource TetherTitleCloseButton}" ToolTip="Close"
+                    AutomationProperties.Name="Close setup"
+                    shell:WindowChrome.IsHitTestVisibleInChrome="True" Click="Close_Click">
+              <Path Data="{StaticResource GeoClose}" Style="{StaticResource TetherIcon}" Width="13" Height="13" />
+            </Button>
+          </StackPanel>
+        </Grid>
+
+        <!-- Main View Host -->
+        <Grid x:Name="ViewHost" Grid.Row="1" Margin="24,2,24,10">
+
+          <!-- ==================== VIEW 1: CUSTOMIZE / INSTALL ==================== -->
+          <Grid x:Name="CustomizeView" Visibility="Visible">
+            <Grid.RowDefinitions>
+              <RowDefinition Height="Auto" />
+              <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <!-- Page Display Header + Mode Tally Pill -->
+            <Grid Grid.Row="0" Margin="2,0,2,16">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+              </Grid.ColumnDefinitions>
+              <StackPanel>
+                <TextBlock x:Name="HeadlineText" Style="{StaticResource TetherPageTitle}" Text="Install Tether 1.0" />
+                <TextBlock x:Name="SubheadText" Style="{StaticResource TetherMuted}" Margin="0,4,0,0"
+                           Text="Your PC screen and sound on your tablet, with no account or cloud." />
+              </StackPanel>
+              <Border Grid.Column="1" VerticalAlignment="Center" CornerRadius="13" Padding="11,6"
+                      Background="{DynamicResource TetherChipBrush}">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                  <Border x:Name="ModeDot" Width="8" Height="8" CornerRadius="4" Margin="0,0,7,0"
+                          Background="{DynamicResource TetherOkBrush}" />
+                  <TextBlock x:Name="ModeBadgeText" Text="FRESH INSTALL" FontSize="9.5" FontWeight="SemiBold"
+                             Foreground="{DynamicResource TetherTextBrush}" />
+                </StackPanel>
+              </Border>
+            </Grid>
+
+            <!-- 2-Column Glass Bench -->
+            <Grid Grid.Row="1">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="14" />
+                <ColumnDefinition Width="*" />
+              </Grid.ColumnDefinitions>
+
+              <!-- Left Card: Install Folder + Capabilities -->
+              <Border Grid.Column="0" Style="{StaticResource TetherCard}" Padding="20,18">
+                <Grid>
+                  <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                  </Grid.RowDefinitions>
+
+                  <StackPanel Grid.Row="0">
+                    <TextBlock Text="Destination" FontSize="15" FontWeight="SemiBold"
+                               Foreground="{DynamicResource TetherTextBrush}" />
+                    <TextBlock Text="Installs for your Windows account — no admin prompt needed to unpack."
+                               FontSize="11" Foreground="{DynamicResource TetherMutedBrush}"
+                               TextWrapping="Wrap" Margin="0,3,0,12" />
+
+                    <TextBlock Text="INSTALL FOLDER" Style="{StaticResource TetherGroupLabel}" />
+                    <Grid>
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="8" />
+                        <ColumnDefinition Width="Auto" />
+                      </Grid.ColumnDefinitions>
+                      <TextBox x:Name="InstallDirBox" Grid.Column="0" Style="{StaticResource TetherInput}"
+                               FontFamily="Cascadia Mono, Consolas" FontSize="11"
+                               TextChanged="InstallDirBox_TextChanged" />
+                      <Button Grid.Column="2" Style="{StaticResource TetherButton}" Height="34" Padding="12,0"
+                              Content="Browse..." Click="BrowseDir_Click" />
+                    </Grid>
+
+                    <TextBlock x:Name="SpaceInfoText" FontSize="10.5" Margin="0,8,0,0"
+                               Foreground="{DynamicResource TetherMutedBrush}" Text="Calculating space..." />
+                  </StackPanel>
+
+                  <!-- Included Capabilities -->
+                  <StackPanel Grid.Row="2" Margin="0,14,0,0">
+                    <Border Style="{StaticResource TetherDivider}" Margin="0,0,0,12" />
+                    <TextBlock Text="INCLUDED IN THIS PACKAGE" Style="{StaticResource TetherGroupLabel}" />
+
+                    <Grid Margin="0,3,0,6">
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                      </Grid.ColumnDefinitions>
+                      <Border Width="26" Height="26" CornerRadius="8" Background="{DynamicResource TetherChipBrush}" Margin="0,0,10,0">
+                        <Path Data="{StaticResource GeoEye}" Width="13" Height="13" Stretch="Uniform"
+                              Stroke="{DynamicResource TetherAccentTextBrush}" StrokeThickness="1.8"
+                              StrokeStartLineCap="Round" StrokeEndLineCap="Round" Fill="Transparent" />
+                      </Border>
+                      <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                        <TextBlock Text="Tether Desktop 1.0 (self-contained)" FontSize="11.5" FontWeight="SemiBold" />
+                        <TextBlock Text="No .NET runtime download required." FontSize="10" Foreground="{DynamicResource TetherMutedBrush}" />
+                      </StackPanel>
+                    </Grid>
+
+                    <Grid Margin="0,3,0,6">
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                      </Grid.ColumnDefinitions>
+                      <Border Width="26" Height="26" CornerRadius="8" Background="{DynamicResource TetherChipBrush}" Margin="0,0,10,0">
+                        <Path Data="{StaticResource GeoWifi}" Width="13" Height="13" Stretch="Uniform"
+                              Stroke="{DynamicResource TetherOkBrush}" StrokeThickness="1.8"
+                              StrokeStartLineCap="Round" StrokeEndLineCap="Round" Fill="Transparent" />
+                      </Border>
+                      <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                        <TextBlock Text="Android Companion APK v1.0" FontSize="11.5" FontWeight="SemiBold" />
+                        <TextBlock Text="Travels beside Tether for 1-tap tablet install." FontSize="10" Foreground="{DynamicResource TetherMutedBrush}" />
+                      </StackPanel>
+                    </Grid>
+
+                    <Grid Margin="0,3,0,0">
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                      </Grid.ColumnDefinitions>
+                      <Border Width="26" Height="26" CornerRadius="8" Background="{DynamicResource TetherChipBrush}" Margin="0,0,10,0">
+                        <Path Data="{StaticResource GeoActivity}" Width="13" Height="13" Stretch="Uniform"
+                              Stroke="{DynamicResource TetherTextBrush}" StrokeThickness="1.8"
+                              StrokeStartLineCap="Round" StrokeEndLineCap="Round" Fill="Transparent" />
+                      </Border>
+                      <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                        <TextBlock Text="VB-Cable Virtual Microphone Pack" FontSize="11.5" FontWeight="SemiBold" />
+                        <TextBlock Text="Optional signed driver to use your tablet as a PC mic." FontSize="10" Foreground="{DynamicResource TetherMutedBrush}" />
+                      </StackPanel>
+                    </Grid>
+                  </StackPanel>
+                </Grid>
+              </Border>
+
+              <!-- Right Card: Power Options with TetherSwitch -->
+              <Border Grid.Column="2" Style="{StaticResource TetherCard}" Padding="20,18">
+                <StackPanel>
+                  <TextBlock Text="Setup options" FontSize="15" FontWeight="SemiBold"
+                             Foreground="{DynamicResource TetherTextBrush}" />
+                  <TextBlock Text="Choose how Tether integrates with Windows and your tablet."
+                             FontSize="11" Foreground="{DynamicResource TetherMutedBrush}"
+                             TextWrapping="Wrap" Margin="0,3,0,14" />
+
+                  <Grid Margin="0,0,0,11">
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="*" />
+                      <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel VerticalAlignment="Center" Margin="0,0,10,0">
+                      <TextBlock Text="Desktop shortcut" FontSize="12.5" FontWeight="SemiBold" />
+                      <TextBlock Text="Place a Tether launcher on your Desktop." FontSize="10" Foreground="{DynamicResource TetherMutedBrush}" />
+                    </StackPanel>
+                    <CheckBox x:Name="OptDesktop" Grid.Column="1" Style="{StaticResource TetherSwitch}" IsChecked="True" VerticalAlignment="Center" />
+                  </Grid>
+
+                  <Grid Margin="0,0,0,11">
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="*" />
+                      <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel VerticalAlignment="Center" Margin="0,0,10,0">
+                      <TextBlock Text="Start Menu shortcut" FontSize="12.5" FontWeight="SemiBold" />
+                      <TextBlock Text="Find Tether from Windows Search and Start." FontSize="10" Foreground="{DynamicResource TetherMutedBrush}" />
+                    </StackPanel>
+                    <CheckBox x:Name="OptStartMenu" Grid.Column="1" Style="{StaticResource TetherSwitch}" IsChecked="True" VerticalAlignment="Center" />
+                  </Grid>
+
+                  <Grid Margin="0,0,0,11">
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="*" />
+                      <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel VerticalAlignment="Center" Margin="0,0,10,0">
+                      <TextBlock Text="Start with Windows" FontSize="12.5" FontWeight="SemiBold" />
+                      <TextBlock Text="Keep Tether ready automatically after sign-in." FontSize="10" Foreground="{DynamicResource TetherMutedBrush}" />
+                    </StackPanel>
+                    <CheckBox x:Name="OptStartup" Grid.Column="1" Style="{StaticResource TetherSwitch}" IsChecked="False" VerticalAlignment="Center" />
+                  </Grid>
+
+                  <Grid Margin="0,0,0,11">
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="*" />
+                      <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel VerticalAlignment="Center" Margin="0,0,10,0">
+                      <TextBlock Text="Configure Windows Firewall" FontSize="12.5" FontWeight="SemiBold" />
+                      <TextBlock Text="Allow local LAN (:8099, UDP 8097) and keep offline." FontSize="10" Foreground="{DynamicResource TetherMutedBrush}" />
+                    </StackPanel>
+                    <CheckBox x:Name="OptFirewall" Grid.Column="1" Style="{StaticResource TetherSwitch}" IsChecked="True" VerticalAlignment="Center" />
+                  </Grid>
+
+                  <Grid Margin="0,0,0,11">
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="*" />
+                      <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel VerticalAlignment="Center" Margin="0,0,10,0">
+                      <TextBlock Text="Open VB-Cable driver setup" FontSize="12.5" FontWeight="SemiBold" />
+                      <TextBlock Text="Unpack the virtual microphone installer after finishing." FontSize="10" Foreground="{DynamicResource TetherMutedBrush}" />
+                    </StackPanel>
+                    <CheckBox x:Name="OptDriver" Grid.Column="1" Style="{StaticResource TetherSwitch}" IsChecked="False" VerticalAlignment="Center" />
+                  </Grid>
+
+                  <Grid x:Name="OptTabletRow">
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="*" />
+                      <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel VerticalAlignment="Center" Margin="0,0,10,0">
+                      <TextBlock Text="Update tablet companion over Wi-Fi" FontSize="12.5" FontWeight="SemiBold" />
+                      <TextBlock x:Name="OptTabletNote" Text="Push v1.0 to your saved tablet after install." FontSize="10" Foreground="{DynamicResource TetherMutedBrush}" />
+                    </StackPanel>
+                    <CheckBox x:Name="OptPushTablet" Grid.Column="1" Style="{StaticResource TetherSwitch}" IsChecked="False" VerticalAlignment="Center" />
+                  </Grid>
+                </StackPanel>
+              </Border>
+            </Grid>
+          </Grid>
+
+          <!-- ==================== VIEW 2: PROGRESS ==================== -->
+          <Border x:Name="ProgressView" Style="{StaticResource TetherCard}" Visibility="Collapsed"
+                  VerticalAlignment="Center" Padding="32,28" MaxWidth="620">
+            <StackPanel>
+              <TextBlock x:Name="ProgressTitle" Style="{StaticResource TetherPageTitle}" Text="Installing Tether 1.0" />
+              <TextBlock x:Name="ProgressDetail" Style="{StaticResource TetherMuted}" Margin="0,6,0,22"
+                         Text="Preparing files..." TextTrimming="CharacterEllipsis" />
+
+              <!-- Smooth Rose Progress Track -->
+              <Grid Margin="0,0,0,8">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="*" />
+                  <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock x:Name="ProgressStageText" Text="WORKING" Style="{StaticResource TetherGroupLabel}" Margin="0" VerticalAlignment="Center" />
+                <TextBlock x:Name="ProgressPctText" Grid.Column="1" Text="0%" FontSize="12" FontWeight="SemiBold"
+                           Foreground="{DynamicResource TetherAccentTextBrush}" />
+              </Grid>
+
+              <Border x:Name="ProgressTrack" Height="8" CornerRadius="4" Background="{DynamicResource TetherTrackBrush}" ClipToBounds="True">
+                <Border x:Name="ProgressFill" HorizontalAlignment="Left" Width="0" CornerRadius="4"
+                        Background="{DynamicResource TetherPrimaryBrush}" />
+              </Border>
+
+              <StackPanel x:Name="ProgressStepsPanel" Margin="0,22,0,0" />
+            </StackPanel>
+          </Border>
+
+          <!-- ==================== VIEW 3: COMPLETE ==================== -->
+          <Border x:Name="CompleteView" Style="{StaticResource TetherCard}" Visibility="Collapsed"
+                  VerticalAlignment="Center" Padding="32,28" MaxWidth="620">
+            <StackPanel>
+              <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,0,10">
+                <Border x:Name="DoneBadge" Width="38" Height="38" CornerRadius="19" Margin="0,0,14,0"
+                        Background="{DynamicResource TetherOkSoftBrush}">
+                  <Path x:Name="DoneBadgeIcon" Data="{StaticResource GeoCheck}" Width="18" Height="18" Stretch="Uniform"
+                        Stroke="{DynamicResource TetherOkBrush}" StrokeThickness="2.2"
+                        StrokeStartLineCap="Round" StrokeEndLineCap="Round" Fill="Transparent" />
+                </Border>
+                <StackPanel VerticalAlignment="Center">
+                  <TextBlock x:Name="DoneTitle" FontSize="24" FontWeight="SemiBold"
+                             FontFamily="Segoe UI Variable Display, Segoe UI" Text="Tether 1.0 is ready" />
+                  <TextBlock x:Name="DoneSubtitle" FontSize="12" Foreground="{DynamicResource TetherMutedBrush}"
+                             Text="Everything was installed cleanly on this PC." />
+                </StackPanel>
+              </StackPanel>
+
+              <Border Style="{StaticResource TetherSheet}" Margin="0,12,0,0" Padding="16,14">
+                <StackPanel x:Name="DoneNotesPanel" />
+              </Border>
+            </StackPanel>
+          </Border>
+
+          <!-- ==================== VIEW 4: UNINSTALL CONFIRM ==================== -->
+          <Border x:Name="UninstallView" Style="{StaticResource TetherCard}" Visibility="Collapsed"
+                  VerticalAlignment="Center" Padding="30,26" MaxWidth="580">
+            <StackPanel>
+              <TextBlock Style="{StaticResource TetherPageTitle}" Text="Uninstall Tether" />
+              <TextBlock x:Name="UninstallPathText" Style="{StaticResource TetherMuted}" Margin="0,6,0,18"
+                         Text="This removes Tether and its Windows shortcuts." />
+
+              <Border Style="{StaticResource TetherSheet}" Padding="16,14">
+                <Grid>
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                  </Grid.ColumnDefinitions>
+                  <StackPanel Margin="0,0,12,0" VerticalAlignment="Center">
+                    <TextBlock Text="Also remove saved settings &amp; preferences" FontSize="12.5" FontWeight="SemiBold" />
+                    <TextBlock Text="Deletes your saved tablet IP, mic route and theme choice." FontSize="10.5"
+                               Foreground="{DynamicResource TetherMutedBrush}" Margin="0,2,0,0" />
+                  </StackPanel>
+                  <CheckBox x:Name="OptRemoveData" Grid.Column="1" Style="{StaticResource TetherSwitch}" IsChecked="False" VerticalAlignment="Center" />
+                </Grid>
+              </Border>
+            </StackPanel>
+          </Border>
+        </Grid>
+
+        <!-- Bottom Action Bar -->
+        <Border Grid.Row="2" Margin="24,0,24,18" Style="{StaticResource TetherSheet}" Padding="16,12" CornerRadius="16">
+          <Grid>
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="Auto" />
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+              <Button x:Name="UninstallModeBtn" Style="{StaticResource TetherButton}" Height="36"
+                      Visibility="Collapsed" Click="EnterUninstallMode_Click">
+                <StackPanel Orientation="Horizontal">
+                  <Path Data="{StaticResource GeoTrash}" Style="{StaticResource TetherIcon}" Width="12" Height="12" />
+                  <TextBlock Text="Uninstall" Margin="7,0,0,0" VerticalAlignment="Center" />
+                </StackPanel>
+              </Button>
+              <Button x:Name="BackToCustomizeBtn" Style="{StaticResource TetherButton}" Height="36"
+                      Visibility="Collapsed" Content="Back" Click="BackToCustomize_Click" />
+            </StackPanel>
+
+            <TextBlock x:Name="FooterHintText" Grid.Column="1" VerticalAlignment="Center" Margin="14,0"
+                       FontSize="11" Foreground="{DynamicResource TetherFaintBrush}"
+                       Text="No account, no cloud — local network only." TextTrimming="CharacterEllipsis" />
+
+            <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+              <Button x:Name="CancelBtn" Style="{StaticResource TetherButton}" Height="38" Margin="0,0,10,0"
+                      Content="Cancel" Click="Cancel_Click" />
+              <Button x:Name="PrimaryActionBtn" Style="{StaticResource TetherPrimary}" Height="38" Padding="20,0"
+                      Click="PrimaryAction_Click">
+                <StackPanel Orientation="Horizontal">
+                  <Path x:Name="PrimaryActionIcon" Data="{StaticResource GeoDownload}" Style="{StaticResource TetherIcon}" Width="13" Height="13" />
+                  <TextBlock x:Name="PrimaryActionText" Text="Install Tether 1.0" Margin="8,0,0,0" VerticalAlignment="Center" />
+                </StackPanel>
+              </Button>
+            </StackPanel>
+          </Grid>
+        </Border>
+      </Grid>
+    </Grid>
+  </Border>
+</Window>

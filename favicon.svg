@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <title>Tether</title>
+  <desc>A charcoal rounded tile holding two interlocked chain links: the cream link crosses over the rose link, joining a PC and a tablet.</desc>
+  <rect x="32" y="32" width="448" height="448" rx="107" fill="#19191B"/>
+  <g transform="translate(290 256) rotate(-45)" fill="none" stroke="#D2688C" stroke-width="38">
+    <rect x="-75" y="-165" width="150" height="330" rx="75"/>
+  </g>
+  <g transform="translate(222 256) rotate(45)" fill="none" stroke="#F4F0E9" stroke-width="38">
+    <rect x="-75" y="-165" width="150" height="330" rx="75"/>
+  </g>
+</svg>

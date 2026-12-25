@@ -1,0 +1,32 @@
+# Build outputs
+bin/
+obj/
+out/
+publish/
+
+# Visual Studio
+.vs/
+*.user
+*.suo
+
+# Runtime data (live state, never commit)
+*.dat
+
+# OS
+Desktop.ini
+Thumbs.db
+
+# Local signing key for the tablet companion
+src/Tether.Tablet/signing/*.keystore
+
+# Local build logs
+*.log
+
+# Local Android toolchain prepared by tools\setup-toolchain.ps1
+tools/toolchain/
+
+# Local AI session checkpoints and temporary maps
+.ai/
+
+# Local design-tool runtime state
+.impeccable/

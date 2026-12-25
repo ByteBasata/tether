@@ -1,0 +1,31 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build-test:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Build Release
+        run: dotnet build Tether.slnx -c Release --nologo
+      - name: Run test suite
+        run: dotnet run --project tests\Tether.Media.Tests\Tether.Media.Tests.csproj -c Release --no-build
+      - name: Check embedded Web Player JavaScript
+        shell: pwsh
+        run: |
+          $txt = Get-Content -Raw 'src\Tether.Core\Media\PlayerPage.cs'
+          $blocks = [regex]::Matches($txt, '(?s)<script>(.*?)</script>')
+          foreach ($block in $blocks) {
+            $tmp = Join-Path $env:RUNNER_TEMP ("player-" + [guid]::NewGuid().ToString("N") + ".js")
+            [IO.File]::WriteAllText($tmp, $block.Groups[1].Value)
+            node --check $tmp
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            Remove-Item -Force $tmp
+          }

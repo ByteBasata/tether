@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Tether palette, day: unified with Palette.Light.xaml on Windows. -->
+<resources>
+    <color name="rose">#FFB8486C</color>
+    <color name="rose_pressed">#FF9C3558</color>
+    <color name="on_rose">#FFFFF6F8</color>
+    <color name="surface">#FFF4F1F6</color>
+    <color name="panel">#FFFFFFFF</color>
+    <color name="line">#1F000000</color>
+    <color name="ink">#FF1C1820</color>
+    <color name="muted">#FF5C5566</color>
+    <color name="faint">#FF8B8494</color>
+    <color name="accent_text">#FF9C3558</color>
+    <color name="field">#14000000</color>
+    <color name="field_focused">#26C0547A</color>
+    <color name="ripple">#3FC0547A</color>
+</resources>

@@ -1,0 +1,55 @@
+name: Feature request
+description: Suggest a feature or improvement for Tether.
+title: "[Feature]: "
+labels: ["enhancement", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for sharing an idea. Please describe the problem first; the best
+        solutions usually start with the workflow that is hard today.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or workflow
+      description: What are you trying to do, and what makes it hard today?
+      placeholder: "When I stream a specific window, I want ..."
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: Proposed solution
+      description: What would you like Tether to do?
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Any workarounds or other tools you tried.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Streaming quality and latency
+        - Remote control and gestures
+        - Audio
+        - Web Player HUD
+        - Android companion
+        - Installer / Setup
+        - CLI
+        - Documentation
+        - Other
+    validations:
+      required: true
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checks
+      options:
+        - label: This keeps Tether local-only, zero-cloud, and free of external binaries.
+          required: true
+        - label: I searched existing issues and did not find a duplicate.
+          required: true

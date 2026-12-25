@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Tether.App/Tether.App.csproj" />
+    <Project Path="src/Tether.Cli/Tether.Cli.csproj" />
+    <Project Path="src/Tether.Core/Tether.Core.csproj" />
+    <Project Path="src/Tether.Setup/Tether.Setup.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Tether.Media.Tests/Tether.Media.Tests.csproj" />
+  </Folder>
+</Solution>

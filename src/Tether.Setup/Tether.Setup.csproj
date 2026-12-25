@@ -1,0 +1,36 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>TetherSetupUI</AssemblyName>
+    <RootNamespace>Tether.Setup</RootNamespace>
+    <ApplicationIcon>..\Tether.App\AppIcon.ico</ApplicationIcon>
+    <Product>Tether Setup</Product>
+    <AssemblyTitle>Tether Setup</AssemblyTitle>
+    <Version>1.0.0</Version>
+    <Description>Tether installer and updater built with Tether's native glass design system.</Description>
+    <Deterministic>true</Deterministic>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Tether.Core\Tether.Core.csproj" />
+  </ItemGroup>
+
+  <!-- Share Tether's exact design system dictionaries, icons and DWM glass helper so
+       the installer and the product never drift apart visually. -->
+  <ItemGroup>
+    <Page Include="..\Tether.App\Theme\Palette.Dark.xaml" Link="Theme\Palette.Dark.xaml" />
+    <Page Include="..\Tether.App\Theme\Palette.Light.xaml" Link="Theme\Palette.Light.xaml" />
+    <Page Include="..\Tether.App\Theme\TetherTokens.xaml" Link="Theme\TetherTokens.xaml" />
+    <Page Include="..\Tether.App\Theme\Icons.xaml" Link="Theme\Icons.xaml" />
+    <Compile Include="..\Tether.App\Theme\WindowGlass.cs" Link="Theme\WindowGlass.cs" />
+    <Resource Include="..\Tether.App\Assets\tether-mark.png" Link="Assets\tether-mark.png" />
+  </ItemGroup>
+
+</Project>
