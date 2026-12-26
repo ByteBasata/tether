@@ -5,6 +5,8 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-5fe0be?style=flat-square)](LICENSE)
 [![Website](https://img.shields.io/badge/website-bytebasata.github.io%2Ftether-d2688c?style=flat-square)](https://bytebasata.github.io/tether/)
 
+![Tether preview: your PC on your tablet over your own Wi-Fi](docs/assets/social-preview.png)
+
 **Website:** [bytebasata.github.io/tether](https://bytebasata.github.io/tether/) &nbsp;·&nbsp; **Download:** [v1.0.0 release](https://github.com/ByteBasata/tether/releases/tag/v1.0.0)
 
 Tether turns a Windows PC and an Android tablet on the same local Wi-Fi into a fast, zero-cloud, bidirectional second screen, audio bridge, and remote control deck.
