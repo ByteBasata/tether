@@ -11,7 +11,7 @@ flowchart LR
     App --> Tests["Tether.Media.Tests (205 tests)"]
     Tablet["Tether.Tablet (Android SDK 29 Java)"] --> Apk["artifacts/tether-tablet.apk"]
     Apk --> App
-    App --> Exe["TetherSetup-1.0.0.exe (ZLIB SFX)"]
+    App --> Exe["TetherSetup-1.0.1.exe (ZLIB SFX)"]
     Setup --> Exe
 ```
 
@@ -77,7 +77,7 @@ Inside `src/Tether.Core/Media/PlayerPage.cs`:
 4. **Running `Tether.exe` locks `Tether.Core.dll`:** If `dotnet build` fails with `MSB3027`, stop `Tether.exe` or run `tools\rebuild.ps1`.
 5. **Android build is Gradle-free:** `tools\build-tablet-app.ps1` compiles resources (`aapt2`), Java (`javac` target 1.8 against SDK 29 `android.jar` + `zxing-core-3.5.3.jar`), `d8`, `zipalign`, and `apksigner` into `artifacts\tether-tablet.apk`. Bump `android:versionCode` in `src/Tether.Tablet/AndroidManifest.xml` on every tablet release.
 6. **Android Tablet ADB Discipline:** Target only the physical Android 10 test tablet (read its serial from `adb devices`; keep it out of commits). Never touch MuMuPlayer (`127.0.0.1:16384` / `7555`). Always separate `adb push` -> `Start-Sleep -Milliseconds 1500` -> one single `adb shell "pm install -r ... && rm -f ... && dumpsys ... && am start ..."`.
-7. **Fast Installer (`tools/tether-sfx.nsi` + `tools/build-installer.ps1`):** Keep `SetCompressor zlib` (not `/SOLID lzma`), `-p:PublishReadyToRun=false`, `-p:SatelliteResourceLanguages=en`, `AllowSetForegroundWindow(i -1)`, and `SetupWindow.BringToForeground()` so `TetherSetup-1.0.0.exe` launches in ~3s at `Z_RANK=1` instead of 11.4s in the background.
+7. **Fast Installer (`tools/tether-sfx.nsi` + `tools/build-installer.ps1`):** Keep `SetCompressor zlib` (not `/SOLID lzma`), `-p:PublishReadyToRun=false`, `-p:SatelliteResourceLanguages=en`, `AllowSetForegroundWindow(i -1)`, and `SetupWindow.BringToForeground()` so `TetherSetup-1.0.1.exe` launches in ~3s at `Z_RANK=1` instead of 11.4s in the background.
 
 ## 4. Extension Cookbook ("Where to Add What")
 
@@ -89,7 +89,7 @@ Inside `src/Tether.Core/Media/PlayerPage.cs`:
 | Add a Web Player HUD feature | CSS + HTML + ES5 JS in `src/Tether.Core/Media/PlayerPage.cs` | `node --check` + forbidden-string scan + `ProFeaturesTests` + live browser click-through & screenshot check |
 | Add a Desktop icon or control | Geometry in `src/Tether.App/Theme/Icons.xaml`, style in `TetherTokens.xaml`, view in `MediaWorkspace.StreamView.cs` or `MediaWorkspace.TabletView.cs` | `dotnet build Tether.slnx -c Release` (`0 Warning(s), 0 Error(s)`) |
 | Add an Android Companion feature | Model/HTTP in `PcClient.java`, icon in `TetherIcons.java`, UI + `TetherUi.attachSpringPress` in `MainActivity.java`, bump `versionCode` in `AndroidManifest.xml` | `tools\build-tablet-app.ps1` + deploy & verify `versionCode` on the physical tablet (`adb -s <serial>`) |
-| Ship a full release | Rebuild APK -> Build Release -> Run 205+ tests -> `tools\build-installer.ps1 -Version 1.0.0` | Verify `TetherSetup-1.0.0.exe` + APK size/versionCode + `SHA256SUMS.txt` + git status clean |
+| Ship a full release | Rebuild APK -> Build Release -> Run 205+ tests -> `tools\build-installer.ps1 -Version 1.0.1` | Verify `TetherSetup-1.0.1.exe` + APK size/versionCode + `SHA256SUMS.txt` + git status clean |
 
 ## 5. Verification Checklist Before Finishing Any Task
 

@@ -1,16 +1,21 @@
 # Third-party notices
 
-Tether is built from the code in this repository. One exception: the icon
-geometry is not ours — it comes from **Lucide** (https://lucide.dev), and part
-of that set is derived from the **Feather** project (https://feathericons.com).
-Both licences require their notice to travel with every copy, so they are
-reproduced in full below.
+Tether is built from the code in this repository plus a small set of
+third-party components. The icon geometry is not ours — it comes from
+**Lucide** (https://lucide.dev), and part of that set is derived from the
+**Feather** project (https://feathericons.com). Audio capture uses **NAudio**
+(MIT), QR reading uses **ZXing core** (Apache-2.0), and the optional virtual
+microphone driver is the unmodified **VB-CABLE** donationware package from
+VB-Audio. Their notices travel with every copy and are reproduced below.
 
-Where the geometry lives:
+Where the third-party components live:
 
 | File | What it holds |
 |---|---|
 | `src/Tether.App/Theme/Icons.xaml` | The Lucide geometry used by the Windows app, one key per icon. |
+| `tools/tablet-libs/zxing-core-3.5.3.jar` | ZXing core 3.5.3, compiled into the tablet APK. |
+| `tools/driver/VBCABLE_Driver_Pack43.zip` | Original unmodified VB-CABLE Driver Pack 43, shipped for optional offline microphone setup. |
+| NuGet `NAudio` 3.4.0 | Audio capture library restored from NuGet at build time and bundled into Tether Desktop. |
 
 No icon, font or other asset is fetched from a network at runtime.
 
@@ -98,6 +103,38 @@ Lucide/Feather icon its geometry is derived from:
 | `GeoSpinner` | loader-circle |
 | `GeoCircleAlert` | alert-circle |
 | `GeoCircleX` | x-circle |
+
+---
+
+## NAudio — MIT License
+
+Tether uses **NAudio** 3.4.0 (https://github.com/naudio/NAudio) for Windows
+WASAPI loopback audio capture and PC volume control. The package is restored
+from NuGet at build time and bundled into Tether Desktop.
+
+```
+MIT License
+
+Copyright (c) Mark Heath and Contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
 
 ---
 
@@ -299,5 +336,78 @@ the License.
       of your accepting any such warranty or additional liability.
 
    END OF TERMS AND CONDITIONS
+```
+
+---
+
+## VB-CABLE — VB-Audio donationware licence
+
+`tools/driver/VBCABLE_Driver_Pack43.zip` is the original, unmodified VB-CABLE
+package from https://vb-audio.com/Cable/ (origin: www.vb-cable.com), by
+Vincent Burel / VB-Audio. Tether carries it unchanged so the optional
+microphone setup works offline. The package is copied as-is; Tether does not
+integrate or silently run the driver installer. VB-CABLE is donationware;
+contributions are welcome at https://vb-audio.com/Cable/.
+
+Licence text from the package's `readme.txt`:
+
+```
+Copyrights V.Burel (c) 2010-2015 All rights reserved.
+
+LICENSE AGREEMENT FOR END-USER
+
+IMPORTANT - READ CAREFULLY BEFORE INSTALLING
+FILES. BY INSTALLING THIS SOFTWARE, YOU AGREE
+TO BE BOUND BY THE TERMS OF THE FOLLOWING
+AGREEMENT. IF YOU DO NOT AGREE TO THE TERMS
+OF THIS AGREEMENT, YOU MUST QUIT THIS SETUP
+PROGRAM.
+
+
+LICENCE AGREEMENT
+
+Vincent Burel (the author) give you (an individual
+or a single entity) permission to use this software.
+All files are protected by copyright and are
+property of Vincent Burel (The Author) according to
+intellectual property laws and treaties.
+Software, files and documents are not public
+domain, and are protected by the copyright laws
+of France.
+
+LIMITATIONS
+
+As the VB-CABLE is a donationware, it is also allowed
+to copy and diffuse the VB-CABLE package AS IS without
+any modification. It is not allowed to integrate the
+VB-CABLE package in another software installation
+procedure without Author agreement.
+
+In case of distribution/diffusion you might mention:
+1- The origin of VB-CABLE : www.vb-cable.com.
+2- VB-CABLE is a donationware, all participations are welcome.
+
+
+DISCLAIMER:
+
+THE SOFTWARE AND DOCUMENTATIONS, TECHNICAL
+OR NOT ARE PROVIDED AS-IS, WITHOUT WARRANTY
+OF ANY KIND. VINCENT BUREL (THE AUTHOR)
+DISCLAIMS ALL WARRANTIES RELATING TO THE
+SOFTWARE, WHETHER EXPRESS OR IMPLIED,
+INCLUDING BUT NOT LIMITED TO ANY IMPLIED
+WARRANTIES OF MERCHANTABILITY AND FITNESS
+FOR A PARTICULAR PURPOSE, AND ALL SUCH
+WARRANTIES ARE EXPRESSLY AND SPECIFICALLY
+DISCLAIMED.
+
+THE AUTHOR SHALL NOT BE LIABLE FOR ANY
+INDIRECT, CONSEQUENTIAL OR INCIDENTAL
+DAMAGES ARISING OUT OF THE USE OR INABILITY
+TO USE THE SOFTWARE EVEN IF THE AUTHOR HAS
+BEEN ADVISED OF THE POSSIBILITY OF SUCH
+DAMAGES OR CLAIMS. THE USER OF THE SOFTWARE
+BEARS ALL RISK AS TO THE QUALITY AND
+PERFORMANCE OF THE SOFTWARE.
 ```
 

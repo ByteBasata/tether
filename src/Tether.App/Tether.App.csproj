@@ -14,7 +14,6 @@
     <ApplicationIcon>AppIcon.ico</ApplicationIcon>
     <Product>Tether</Product>
     <AssemblyTitle>Tether</AssemblyTitle>
-    <Version>1.0.0</Version>
     <Description>Tether streams this PC's screen and sound to your tablet over the local network.</Description>
     <TieredCompilation>true</TieredCompilation>
     <TieredCompilationQuickJit>true</TieredCompilationQuickJit>
@@ -22,7 +21,6 @@
     <PublishReadyToRun>true</PublishReadyToRun>
     <ServerGarbageCollection>false</ServerGarbageCollection>
     <ConcurrentGarbageCollection>true</ConcurrentGarbageCollection>
-    <Deterministic>true</Deterministic>
   </PropertyGroup>
 
   <ItemGroup>

@@ -10,7 +10,7 @@
 #     that unpacks cleanly and opens Tether's own WPF glass Setup window.
 
 param(
-    [string]$Version = '1.0.0',
+    [string]$Version = '',
     [string]$OutDir = [Environment]::GetFolderPath('Desktop'),
     [switch]$RebuildApk
 )
@@ -18,6 +18,16 @@ param(
 $ErrorActionPreference = 'Stop'
 
 $root = Split-Path $PSScriptRoot -Parent
+if (-not $Version) {
+    $propsPath = Join-Path $root 'Directory.Build.props'
+    if (Test-Path $propsPath) {
+        $match = [regex]::Match((Get-Content -Raw $propsPath), '<Version>([^<]+)</Version>')
+        if ($match.Success) { $Version = $match.Groups[1].Value.Trim() }
+    }
+    if (-not $Version) { $Version = '1.0.1' }
+}
+if (-not (Test-Path $OutDir)) { New-Item -ItemType Directory -Force -Path $OutDir | Out-Null }
+$OutDir = (Resolve-Path $OutDir).Path
 $appProject = Join-Path $root 'src\Tether.App\Tether.App.csproj'
 $setupProject = Join-Path $root 'src\Tether.Setup\Tether.Setup.csproj'
 $icon = Join-Path $root 'src\Tether.App\AppIcon.ico'

@@ -4,19 +4,42 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+  DOTNET_SKIP_FIRST_TIME_EXPERIENCE: true
 
 jobs:
   build-test:
+    name: build-test
     runs-on: windows-latest
+    timeout-minutes: 25
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
         with:
-          dotnet-version: 10.0.x
+          global-json-file: global.json
+      - name: Restore locked dependencies
+        run: dotnet restore Tether.slnx --locked-mode
       - name: Build Release
-        run: dotnet build Tether.slnx -c Release --nologo
+        run: dotnet build Tether.slnx -c Release --no-restore --nologo -p:ContinuousIntegrationBuild=true
       - name: Run test suite
         run: dotnet run --project tests\Tether.Media.Tests\Tether.Media.Tests.csproj -c Release --no-build
+      - name: Audit vulnerable packages
+        shell: pwsh
+        run: |
+          $out = dotnet list Tether.slnx package --vulnerable --include-transitive --no-restore 2>&1 | Out-String
+          Write-Host $out
+          if ($out -match 'has the following vulnerable packages') { throw 'Vulnerable NuGet package detected' }
       - name: Check embedded Web Player JavaScript
         shell: pwsh
         run: |
@@ -29,3 +52,88 @@ jobs:
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
             Remove-Item -Force $tmp
           }
+      - name: Verify version consistency
+        shell: pwsh
+        run: |
+          $props = Get-Content -Raw 'Directory.Build.props'
+          $match = [regex]::Match($props, '<Version>([^<]+)</Version>')
+          if (-not $match.Success) { throw 'Version missing from Directory.Build.props' }
+          $version = $match.Groups[1].Value.Trim()
+          $manifest = Get-Content -Raw 'src\Tether.Tablet\AndroidManifest.xml'
+          if ($manifest -notmatch ('android:versionName="' + [regex]::Escape($version) + '"')) {
+            throw "AndroidManifest versionName does not match $version"
+          }
+          $changelog = Get-Content -Raw 'CHANGELOG.md'
+          if ($changelog -notmatch ('## \[' + [regex]::Escape($version) + '\]')) {
+            throw "CHANGELOG.md has no section for $version"
+          }
+          $setup = Get-Content -Raw 'src\Tether.Setup\SetupEngine.cs'
+          foreach ($name in @('ProductVersion','DisplayVersion')) {
+            if ($setup -notmatch ('const string ' + $name + ' = "' + [regex]::Escape($version) + '"')) {
+              throw "SetupEngine.$name does not match $version"
+            }
+          }
+          Write-Host "Version $version is consistent across Directory.Build.props, SetupEngine.cs, AndroidManifest.xml and CHANGELOG.md."
+
+  android-apk:
+    name: android-apk
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Set up Android toolchain
+        shell: pwsh
+        run: ./tools/setup-toolchain.ps1
+      - name: Build Android companion APK
+        shell: pwsh
+        run: ./tools/build-tablet-app.ps1 -Output artifacts
+      - name: Verify APK signature and manifest
+        shell: pwsh
+        run: |
+          & 'tools\toolchain\sdk\build-tools\34.0.0\apksigner.bat' verify --verbose --print-certs 'artifacts\tether-tablet.apk'
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & 'tools\toolchain\sdk\build-tools\34.0.0\aapt2.exe' dump badging 'artifacts\tether-tablet.apk' | Select-String 'package: name=|sdkVersion:|targetSdkVersion:'
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: tether-tablet-apk
+          path: artifacts/tether-tablet.apk
+          retention-days: 7
+          if-no-files-found: error
+
+  installer-build:
+    name: installer-build
+    needs: android-apk
+    runs-on: windows-latest
+    timeout-minutes: 35
+    env:
+      DOTNET_NOLOGO: true
+      DOTNET_CLI_TELEMETRY_OPTOUT: true
+      DOTNET_SKIP_FIRST_TIME_EXPERIENCE: true
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
+        with:
+          global-json-file: global.json
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: tether-tablet-apk
+          path: artifacts
+      - name: Install NSIS
+        shell: pwsh
+        run: choco install nsis --no-progress -y
+      - name: Build Windows installer
+        shell: pwsh
+        run: ./tools/build-installer.ps1 -OutDir (Join-Path $PWD 'artifacts')
+      - name: Verify installer artifacts
+        shell: pwsh
+        run: |
+          $exe = Get-ChildItem 'artifacts\TetherSetup-*.exe' | Select-Object -First 1
+          if (-not $exe) { throw 'Installer was not produced' }
+          $sums = Join-Path $PWD 'artifacts\SHA256SUMS.txt'
+          if (-not (Test-Path $sums)) { throw 'SHA256SUMS.txt was not produced' }
+          Write-Host ("Installer: {0} ({1:N1} MB)" -f $exe.Name, ($exe.Length / 1MB))
+          Get-Content $sums

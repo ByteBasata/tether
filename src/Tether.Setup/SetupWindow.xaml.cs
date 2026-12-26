@@ -163,7 +163,7 @@ public partial class SetupWindow : Window
                 PrimaryActionText.Text = _detected.IsInstalled ? "Update Tether 1.0" : "Install Tether 1.0";
                 FooterHintText.Text = _detected.HasPayload
                     ? "No account, no cloud — local network only."
-                    : "Run TetherSetup-1.0.0.exe to install; payload files are not beside this copy.";
+                    : "Run TetherSetup-" + SetupEngine.ProductVersion + ".exe to install; payload files are not beside this copy.";
                 break;
 
             case Stage.UninstallConfirm:

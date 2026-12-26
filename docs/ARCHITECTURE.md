@@ -1,4 +1,4 @@
-# Tether Technical Architecture & API Reference (v1.0.0 / Tablet v1)
+# Tether Technical Architecture & API Reference (v1.0.1 / Tablet v1.0.1)
 
 Complete technical reference covering system topology, the full HTTP/UDP/ADB protocol contract, module-by-module file ownership across all four projects, security boundaries, and local storage paths.
 
@@ -11,7 +11,7 @@ flowchart LR
     UDP["MediaDiscovery UDP 8097"]
     ADB["TabletLink / AdbService TCP 5555"]
     WEB["Web Player HUD (Browser / WebView)"]
-    AND["Android Companion v1.0"]
+    AND["Android Companion v1.0.1"]
 
     PC --> SRV
     PC --> UDP
@@ -46,7 +46,7 @@ flowchart LR
 | `GET /`, `GET /audio` | `200 text/html` | Complete offline Web Player HUD (`PlayerPage.Html`). Accepts `?theme=dark\|light`, `?nativeAudio=1`, `?mode=gaming\|cinema\|study\|present`. |
 | `GET /health`, `GET /audio/health` | `200 text/plain` (`ok`) | Server & audio liveness probes. |
 | `GET /ping` | `200 text/plain` (`pong`) | Lightweight RTT latency probe (polled every 4s by Web HUD). |
-| `GET /apk` | `200 application/vnd.android.package-archive` | Streams signed `tether-tablet.apk` (`v1.0.0`). |
+| `GET /apk` | `200 application/vnd.android.package-archive` | Streams signed `tether-tablet.apk` (`v1.0.1`). |
 | `GET /install` | `200 text/html` | Clean mobile browser page to download and install the Android APK. |
 | `POST /auth` | `200` / `401` / `429` JSON | Body `{"pin":"1234"}`. On `200`, sets `Set-Cookie: tether_auth=...; HttpOnly; SameSite=Strict`. 5 wrong attempts trigger `429` for 30 seconds. |
 
@@ -158,7 +158,7 @@ flowchart LR
 - `App.xaml(.cs)`, `SetupWindow.xaml(.cs)`, `SetupEngine.cs`: Custom glass install/update/repair/uninstall wizard, CLI flags (`--source`, `--dir`, `--silent`, `--uninstall`, `--theme`, `--screenshot`), async payload measurement, `BringToForeground()` (`SW_SHOWNORMAL` + `SwitchToThisWindow` + `SetWindowPos`).
 - Packed by `tools/build-installer.ps1` + `tools/tether-sfx.nsi` (`SetCompressor zlib`, `AllowSetForegroundWindow`).
 
-### `src/Tether.Tablet` (Android Companion v1.0)
+### `src/Tether.Tablet` (Android Companion v1.0.1)
 - `MainActivity.java`: Responsive landscape/portrait dashboard matching Desktop's design system, WebView fullscreen host (`?nativeAudio=1&mode=...`), echo-blocking `/audio/stream` interceptor, JS bridge (`TetherNative`), 1-tap Vibe Mode launcher, Live PC Master Volume `SeekBar`, Window Manager, Send URL, Macros, Power, File Drop, Clipboard, PIN dialog, UI sounds preference.
 - `PcClient.java`: LAN-only HTTP client for `/status`, `/control`, `/sources`, `/input`, `/clipboard`, `/files/*`, `/screenshot`, `/windows`, `/window`, `/open-url`, `/volume`, `/auth`.
 - `PcmAudioClient.java`: Native 48 kHz stereo `AudioTrack` client streaming `/audio/pcm` with live RMS/Peak meter pushed to WebView.

@@ -1,0 +1,10 @@
+* text=auto eol=lf
+*.png binary
+*.ico binary
+*.apk binary
+*.idsig binary
+*.zip binary
+*.jar binary
+*.pfx binary
+*.keystore binary
+*.cer binary

@@ -51,6 +51,7 @@ $buildTools = Join-Path $sdk "build-tools\34.0.0"
 $platform = Join-Path $sdk "platforms\android-29"
 $androidJar = Join-Path $platform "android.jar"
 $zxingJar = Join-Path $root "tools\tablet-libs\zxing-core-3.5.3.jar"
+$zxingSha256 = "8d8064c1636fdaef7189dd9055c7d59950a8940a12f2293956446ec3c109fd82"
 
 foreach ($needed in @(
     (Join-Path $jdk "bin\javac.exe"),
@@ -64,6 +65,10 @@ foreach ($needed in @(
     if (-not (Test-Path $needed)) {
         throw "The build is not complete: $needed is missing. Put the jdk and the sdk in $Toolchain (or set TETHER_ANDROID_TOOLCHAIN), and keep the ZXing reader in tools\tablet-libs."
     }
+}
+
+if ((Get-FileHash -Algorithm SHA256 -Path $zxingJar).Hash.ToLowerInvariant() -ne $zxingSha256) {
+    throw "ZXing reader checksum mismatch: $zxingJar"
 }
 
 if (-not $Output) {
@@ -165,28 +170,51 @@ try {
     & (Join-Path $buildTools "zipalign.exe") -f 4 $baseApk $aligned
     if ($LASTEXITCODE -ne 0) { throw "zipalign failed" }
 
-    $keystore = Join-Path $project "signing\tether-local.keystore"
-    if (-not (Test-Path $keystore)) {
-        New-Item -ItemType Directory -Force -Path (Split-Path -Parent $keystore) | Out-Null
-        & (Join-Path $jdk "bin\keytool.exe") -genkeypair `
-            -keystore $keystore `
-            -storetype PKCS12 `
-            -alias tether `
-            -keyalg RSA -keysize 2048 -validity 10000 `
-            -storepass tether-local -keypass tether-local `
-            -dname "CN=Tether, OU=Local, O=Tether, L=, S=, C=" | Out-Null
-        if ($LASTEXITCODE -ne 0) { throw "keytool failed" }
-        Write-Host "   a local signing key was created in $keystore"
+    $keystore = $env:TETHER_APK_KEYSTORE
+    $storePass = $env:TETHER_APK_STORE_PASS
+    $keyAlias = $env:TETHER_APK_KEY_ALIAS
+    $keyPass = $env:TETHER_APK_KEY_PASS
+    $usingReleaseKey = $false
+    if ($keystore -or $storePass -or $keyAlias -or $keyPass) {
+        if (-not ($keystore -and $storePass -and $keyAlias -and $keyPass)) {
+            throw "Set all of TETHER_APK_KEYSTORE, TETHER_APK_STORE_PASS, TETHER_APK_KEY_ALIAS and TETHER_APK_KEY_PASS, or none of them."
+        }
+        if (-not (Test-Path $keystore)) { throw "APK signing keystore not found: $keystore" }
+        $usingReleaseKey = $true
+    } else {
+        $keystore = Join-Path $project "signing\tether-local.keystore"
+        $storePass = "tether-local"
+        $keyAlias = "tether"
+        $keyPass = "tether-local"
+        if (-not (Test-Path $keystore)) {
+            New-Item -ItemType Directory -Force -Path (Split-Path -Parent $keystore) | Out-Null
+            & (Join-Path $jdk "bin\keytool.exe") -genkeypair `
+                -keystore $keystore `
+                -storetype PKCS12 `
+                -alias $keyAlias `
+                -keyalg RSA -keysize 2048 -validity 10000 `
+                -storepass $storePass -keypass $keyPass `
+                -dname "CN=Tether, OU=Local, O=Tether, L=, S=, C=" | Out-Null
+            if ($LASTEXITCODE -ne 0) { throw "keytool failed" }
+            Write-Host "   a local development signing key was created in $keystore"
+        }
     }
 
     $apk = Join-Path $Output "tether-tablet.apk"
     & (Join-Path $buildTools "apksigner.bat") sign `
         --ks $keystore `
-        --ks-key-alias tether `
-        --ks-pass "pass:tether-local" `
-        --key-pass "pass:tether-local" `
+        --ks-key-alias $keyAlias `
+        --ks-pass "pass:$storePass" `
+        --key-pass "pass:$keyPass" `
         --out $apk $aligned
     if ($LASTEXITCODE -ne 0) { throw "apksigner failed" }
+    & (Join-Path $buildTools "apksigner.bat") verify --verbose --print-certs $apk
+    if ($LASTEXITCODE -ne 0) { throw "apksigner verify failed" }
+    if ($usingReleaseKey) {
+        Write-Host "   signed with the release key from TETHER_APK_KEYSTORE"
+    } else {
+        Write-Host "   signed with the local development key"
+    }
 
     $size = [math]::Round((Get-Item $apk).Length / 1KB, 1)
     Write-Host "the app is ready: $apk ($size KB)"

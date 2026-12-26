@@ -7,20 +7,20 @@
 
 ![Tether preview: your PC on your tablet over your own Wi-Fi](docs/assets/social-preview.png)
 
-**Website:** [bytebasata.github.io/tether](https://bytebasata.github.io/tether/) &nbsp;·&nbsp; **Download:** [v1.0.0 release](https://github.com/ByteBasata/tether/releases/tag/v1.0.0)
+**Website:** [bytebasata.github.io/tether](https://bytebasata.github.io/tether/) &nbsp;·&nbsp; **Download:** [v1.0.1 release](https://github.com/ByteBasata/tether/releases/tag/v1.0.1)
 
 Tether turns a Windows PC and an Android tablet on the same local Wi-Fi into a fast, zero-cloud, bidirectional second screen, audio bridge, and remote control deck.
 
 It is built from four managed, self-contained components in one repository:
 - **Tether Desktop (`src/Tether.App`)**: C# / WPF on `.NET 10` with real Windows acrylic glass, Light/Dark/System palettes, tray persistence, procedural studio UI sound effects, and spring micro-animations.
 - **Tether Core (`src/Tether.Core`)**: pure managed HTTP/1.1 Keep-Alive server, WASAPI loopback audio server, UDP LAN discovery, pure C# ADB protocol/sync client, QR generator, Windows Firewall manager, and the embedded offline Web Player HUD.
-- **Tether Setup (`src/Tether.Setup`)**: custom WPF glass installer/updater/uninstaller matching Desktop's exact design system, packed as a fast `zlib` self-extracting executable (`TetherSetup-1.0.0.exe`).
+- **Tether Setup (`src/Tether.Setup`)**: custom WPF glass installer/updater/uninstaller matching Desktop's exact design system, packed as a fast `zlib` self-extracting executable (`TetherSetup-1.0.1.exe`).
 - **Tether CLI (`src/Tether.Cli`)**: headless `tether` tool (`discover`, `info`, `version`) built on Core.
-- **Tether Tablet (`src/Tether.Tablet`)**: pure Android SDK 29 Java companion (`tether.companion`, `v1.0.0` / `versionCode 1`) with native 48 kHz PCM audio playback, zero-churn MJPEG preview, QR scanner, tactile spring animations, procedural UI sounds, and full PC control.
+- **Tether Tablet (`src/Tether.Tablet`)**: pure Android SDK 29 Java companion (`tether.companion`, `v1.0.1` / `versionCode 2`) with native 48 kHz PCM audio playback, zero-churn MJPEG preview, QR scanner, tactile spring animations, procedural UI sounds, and full PC control.
 
 No ffmpeg, no scrcpy, no cloud, no account, and no external binaries.
 
-## Capabilities (v1.0.0 / Tablet v1)
+## Capabilities (v1.0.1 / Tablet v1.0.1)
 
 ### Forward Streaming (PC to Tablet)
 - **One server, one port (`TCP 8099`)**: live video, 48 kHz stereo audio, player HUD, remote control, file drop, and APK download all run on one LAN-only listener.
@@ -48,8 +48,8 @@ No ffmpeg, no scrcpy, no cloud, no account, and no external binaries.
 
 ## Quick Start
 
-1. Open **Tether** on the PC (or install via `TetherSetup-1.0.0.exe`).
-2. Open **Tether** (`v1.0.0`) on the Android tablet on the same Wi-Fi — it discovers the PC automatically over UDP `8097`. On a PC you can also run `tether discover` from the CLI.
+1. Open **Tether** on the PC (or install via `TetherSetup-1.0.1.exe`).
+2. Open **Tether** (`v1.0.1`) on the Android tablet on the same Wi-Fi — it discovers the PC automatically over UDP `8097`. On a PC you can also run `tether discover` from the CLI.
 3. Alternatively, tap **Scan QR code** on the tablet or open `http://<pc-ip>:8099/` in any LAN browser.
 
 ## HTTP Routes (`TCP 8099`)
@@ -58,7 +58,7 @@ No ffmpeg, no scrcpy, no cloud, no account, and no external binaries.
 | --- | --- | --- | --- |
 | `/` and `/audio` | `GET` | Public | Offline single-file Web Player HUD |
 | `/health`, `/ping`, `/audio/health` | `GET` | Public | Liveness & RTT latency probes |
-| `/apk`, `/install` | `GET` | Public | Signed Android APK (`v1.0.0`) & mobile install page |
+| `/apk`, `/install` | `GET` | Public | Signed Android APK (`v1.0.1`) & mobile install page |
 | `/auth` | `POST` | Public | Verify 4-6 digit PIN & issue HttpOnly session cookie |
 | `/stream`, `/frame` | `GET` | Auth | Live MJPEG stream & single JPEG frame |
 | `/audio/stream`, `/audio/pcm`, `/audio/status` | `GET` | Auth | 48 kHz stereo WAV stream, raw PCM stream, audio JSON |
@@ -83,7 +83,7 @@ src/Tether.Core           Managed HTTP/1.1, WASAPI, ADB, discovery, firewall, QR
 src/Tether.App            WPF Desktop shell, capture, Win32 remote control, telemetry, theme
 src/Tether.Cli            Headless `tether` CLI (`discover`, `info`, `version`)
 src/Tether.Setup          Custom WPF glass installer / updater / uninstaller
-src/Tether.Tablet         Pure Android SDK 29 Java companion (versionCode 1)
+src/Tether.Tablet         Pure Android SDK 29 Java companion (versionCode 2)
 tests/Tether.Media.Tests  205 automated unit & integration tests across 23 test files
 tools                     APK builder, ZLIB SFX installer builder, brand generator, VB-CABLE zip
 artifacts                 Signed tether-tablet.apk (+ .idsig)
@@ -111,8 +111,8 @@ dotnet run --project tests\Tether.Media.Tests\Tether.Media.Tests.csproj -c Relea
 # 3. Rebuild signed Android Companion APK (artifacts\tether-tablet.apk)
 powershell -ExecutionPolicy Bypass -File tools\build-tablet-app.ps1
 
-# 4. Package fast Windows ZLIB SFX installer onto Desktop (TetherSetup-1.0.0.exe)
-powershell -ExecutionPolicy Bypass -File tools\build-installer.ps1 -Version 1.0.0
+# 4. Package fast Windows ZLIB SFX installer onto Desktop (TetherSetup-1.0.1.exe)
+powershell -ExecutionPolicy Bypass -File tools\build-installer.ps1 -Version 1.0.1
 ```
 
 ## License
@@ -130,7 +130,7 @@ Security policy and disclosure steps are in [SECURITY.md](SECURITY.md).
 | [DESIGN.md](DESIGN.md) | UI/UX designers | Visual language, tokens, glass surfaces, typography, motion |
 | [PRODUCT.md](PRODUCT.md) | Product owners | Positioning, user workflows, brand rules & accessibility |
 | [LICENSE-THIRD-PARTY.md](LICENSE-THIRD-PARTY.md) | Legal / distribution | NAudio, ZXing, Lucide, VB-CABLE third-party notices |
-| [CHANGELOG.md](CHANGELOG.md) | Users & maintainers | Release history and v1.0.0 notes |
+| [CHANGELOG.md](CHANGELOG.md) | Users & maintainers | Release history and v1.0.1 notes |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Contributors | Local build, test gates, and pull request flow |
 | [SECURITY.md](SECURITY.md) | Security researchers | Supported versions and private disclosure steps |
 | [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) | Community | Contributor Covenant 2.1 expectations |

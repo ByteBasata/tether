@@ -113,6 +113,7 @@ a:hover {
 }
 
 .site-header .wrap {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 20px;
@@ -172,6 +173,48 @@ a:hover {
 .site-nav a:hover {
   background: var(--glass);
   color: var(--text);
+}
+
+.nav-toggle {
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  width: 42px;
+  height: 42px;
+  margin-left: auto;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--glass);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.nav-toggle:hover {
+  background: var(--glass-hover);
+}
+
+.nav-toggle-bar {
+  display: block;
+  width: 18px;
+  height: 2px;
+  border-radius: 2px;
+  background: currentColor;
+  transition: transform 0.18s ease, opacity 0.18s ease;
+}
+
+.nav-toggle[aria-expanded="true"] .nav-toggle-bar:nth-child(1) {
+  transform: translateY(7px) rotate(45deg);
+}
+
+.nav-toggle[aria-expanded="true"] .nav-toggle-bar:nth-child(2) {
+  opacity: 0;
+}
+
+.nav-toggle[aria-expanded="true"] .nav-toggle-bar:nth-child(3) {
+  transform: translateY(-7px) rotate(-45deg);
 }
 
 /* Buttons */
@@ -685,6 +728,8 @@ h2 {
 dialog.lightbox {
   width: min(94vw, 1240px);
   max-width: none;
+  max-height: 92vh;
+  overflow: auto;
   padding: 12px;
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-card);
@@ -711,17 +756,23 @@ dialog.lightbox p {
 
 .lightbox-close {
   position: absolute;
-  top: -14px;
-  right: -14px;
-  width: 38px;
-  height: 38px;
+  top: 18px;
+  right: 18px;
+  z-index: 2;
+  width: 42px;
+  height: 42px;
+  padding: 0;
   border-radius: 50%;
   border: 1px solid var(--line-strong);
-  background: #171b28;
+  background: rgba(23, 27, 40, 0.94);
   color: var(--text);
-  font-size: 20px;
+  font-size: 22px;
   line-height: 1;
   cursor: pointer;
+}
+
+.lightbox-close:hover {
+  background: #232839;
 }
 
 /* Responsive */
@@ -749,8 +800,37 @@ dialog.lightbox p {
 }
 
 @media (max-width: 760px) {
-  .site-nav a:not(.btn) {
+  .nav-toggle {
+    display: inline-flex;
+  }
+
+  .site-nav {
     display: none;
+    position: absolute;
+    top: calc(100% + 10px);
+    left: 0;
+    right: 0;
+    margin-left: 0;
+    padding: 10px;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+    background: #0e111a;
+    border: 1px solid var(--line-strong);
+    border-radius: 16px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+  }
+
+  .site-nav.is-open {
+    display: flex;
+  }
+
+  .site-nav a {
+    padding: 11px 12px;
+  }
+
+  .site-nav a.btn {
+    margin-top: 4px;
   }
 
   .steps,

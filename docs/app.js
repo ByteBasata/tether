@@ -1,6 +1,44 @@
-/* Tether showcase — screenshot lightbox. No dependencies. */
+/* Tether showcase — mobile navigation and screenshot lightbox. No dependencies. */
 (function () {
   'use strict';
+
+  var nav = document.getElementById('site-nav');
+  var toggle = document.querySelector('.nav-toggle');
+  if (nav && toggle) {
+    var setNav = function (open) {
+      toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+      toggle.setAttribute('aria-label', open ? 'Close navigation' : 'Open navigation');
+      nav.classList.toggle('is-open', open);
+    };
+
+    toggle.addEventListener('click', function () {
+      setNav(toggle.getAttribute('aria-expanded') !== 'true');
+    });
+
+    var links = nav.querySelectorAll('a');
+    for (var i = 0; i < links.length; i++) {
+      links[i].addEventListener('click', function () { setNav(false); });
+    }
+
+    document.addEventListener('keydown', function (event) {
+      if (event.key === 'Escape' && toggle.getAttribute('aria-expanded') === 'true') {
+        setNav(false);
+        toggle.focus();
+      }
+    });
+
+    document.addEventListener('click', function (event) {
+      if (toggle.getAttribute('aria-expanded') !== 'true') return;
+      if (!nav.contains(event.target) && !toggle.contains(event.target)) setNav(false);
+    });
+
+    if (window.matchMedia) {
+      var desktop = window.matchMedia('(min-width: 761px)');
+      var onChange = function () { if (desktop.matches) setNav(false); };
+      if (desktop.addEventListener) desktop.addEventListener('change', onChange);
+      else if (desktop.addListener) desktop.addListener(onChange);
+    }
+  }
 
   var dialog = document.getElementById('lightbox');
   if (dialog && typeof dialog.showModal === 'function') {

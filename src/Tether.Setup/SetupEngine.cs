@@ -128,8 +128,8 @@ public sealed record SetupResult(bool Success, string Summary, IReadOnlyList<str
 /// </summary>
 public static class SetupEngine
 {
-    public const string ProductVersion = "1.0.0";
-    public const string DisplayVersion = "1.0.0";
+    public const string ProductVersion = "1.0.1";
+    public const string DisplayVersion = "1.0.1";
     public const string UninstallKeyPath = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\Tether";
     public const string RunKeyPath = @"Software\Microsoft\Windows\CurrentVersion\Run";
 

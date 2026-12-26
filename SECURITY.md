@@ -12,7 +12,7 @@ as soon as practical.
 
 | Version | Supported |
 | --- | --- |
-| 1.x (current) | Yes |
+| 1.0.1 (current) | Yes |
 | Older builds | No |
 
 ## Security model
@@ -35,6 +35,20 @@ as soon as practical.
   foreign `Origin` (cross-site requests) are rejected with `403`.
 - **View-Only gate.** Remote input routes return `403` when remote control is
   disabled. File routes resolve through `FileDropStore` (traversal-safe).
+
+## Release integrity
+
+- **Checksums and SBOM.** Every release publishes `SHA256SUMS.txt` and an SPDX 2.3
+  SBOM (`tether-sbom.spdx.json`). Verify downloads before installing.
+- **Build provenance.** The installer, APK, and SBOM carry GitHub build provenance
+  attestations: `gh attestation verify <file> --repo ByteBasata/tether`.
+- **Windows installer signing.** `TetherSetup-*.exe` is Authenticode-signed with the
+  self-signed `ByteBasata` release certificate published at
+  `docs/assets/tether-code-signing.cer`. Windows shows an unknown publisher until
+  that certificate is trusted locally; compare the file hash against `SHA256SUMS.txt`.
+- **Android signing.** The companion APK is signed with the same Tether release key
+  as v1.0.0 so it upgrades in place. The signing key is stored only in GitHub
+  Actions secrets and never committed.
 
 ## Known limitations
 

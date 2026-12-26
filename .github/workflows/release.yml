@@ -1,0 +1,234 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version without leading v (defaults to Directory.Build.props)'
+        required: false
+        default: ''
+      publish:
+        description: 'Create the GitHub Release for the existing tag'
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+  DOTNET_SKIP_FIRST_TIME_EXPERIENCE: true
+
+jobs:
+  release:
+    name: build-sign-release
+    runs-on: windows-latest
+    timeout-minutes: 45
+    permissions:
+      actions: read
+      attestations: write
+      contents: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
+        with:
+          global-json-file: global.json
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Resolve version and verify tag
+        id: version
+        shell: pwsh
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+          INPUT_PUBLISH: ${{ inputs.publish }}
+        run: |
+          $props = Get-Content -Raw 'Directory.Build.props'
+          $declared = [regex]::Match($props, '<Version>([^<]+)</Version>').Groups[1].Value.Trim()
+          if ($env:GITHUB_EVENT_NAME -eq 'workflow_dispatch') {
+            $inputVersion = if ($env:INPUT_VERSION) { $env:INPUT_VERSION.Trim().TrimStart('v') } else { '' }
+            $version = if ($inputVersion) { $inputVersion } else { $declared }
+            $tag = "v$version"
+            $publish = ($env:INPUT_PUBLISH -eq 'true')
+          } else {
+            $tag = $env:GITHUB_REF_NAME
+            $version = $tag.TrimStart('v')
+            $publish = $true
+          }
+          if ($declared -ne $version) { throw "Directory.Build.props declares $declared, release requested $version" }
+          $manifest = Get-Content -Raw 'src\Tether.Tablet\AndroidManifest.xml'
+          if ($manifest -notmatch ('android:versionName="' + [regex]::Escape($version) + '"')) {
+            throw "AndroidManifest versionName does not match $version"
+          }
+          "version=$version" >> $env:GITHUB_OUTPUT
+          "tag=$tag" >> $env:GITHUB_OUTPUT
+          "publish=$($publish.ToString().ToLower())" >> $env:GITHUB_OUTPUT
+          Write-Host "Release version: $version (tag $tag, publish=$publish)"
+      - name: Verify signing secrets
+        shell: pwsh
+        env:
+          APK_KEYSTORE_BASE64: ${{ secrets.APK_KEYSTORE_BASE64 }}
+          APK_STORE_PASSWORD: ${{ secrets.APK_STORE_PASSWORD }}
+          APK_KEY_PASSWORD: ${{ secrets.APK_KEY_PASSWORD }}
+          APK_KEY_ALIAS: ${{ secrets.APK_KEY_ALIAS }}
+          WINDOWS_CERT_PFX_BASE64: ${{ secrets.WINDOWS_CERT_PFX_BASE64 }}
+          WINDOWS_CERT_PASSWORD: ${{ secrets.WINDOWS_CERT_PASSWORD }}
+        run: |
+          foreach ($name in @('APK_KEYSTORE_BASE64','APK_STORE_PASSWORD','APK_KEY_PASSWORD','APK_KEY_ALIAS','WINDOWS_CERT_PFX_BASE64','WINDOWS_CERT_PASSWORD')) {
+            if (-not [Environment]::GetEnvironmentVariable($name)) { throw "Missing signing secret: $name" }
+          }
+          Write-Host 'Signing secrets are present.'
+      - name: Set up Android toolchain
+        shell: pwsh
+        run: ./tools/setup-toolchain.ps1
+      - name: Build release-signed Android APK
+        shell: pwsh
+        env:
+          APK_KEYSTORE_BASE64: ${{ secrets.APK_KEYSTORE_BASE64 }}
+          APK_STORE_PASSWORD: ${{ secrets.APK_STORE_PASSWORD }}
+          APK_KEY_PASSWORD: ${{ secrets.APK_KEY_PASSWORD }}
+          APK_KEY_ALIAS: ${{ secrets.APK_KEY_ALIAS }}
+        run: |
+          $ks = Join-Path $env:RUNNER_TEMP 'tether-release.keystore'
+          [IO.File]::WriteAllBytes($ks, [Convert]::FromBase64String($env:APK_KEYSTORE_BASE64))
+          $env:TETHER_APK_KEYSTORE = $ks
+          $env:TETHER_APK_STORE_PASS = $env:APK_STORE_PASSWORD
+          $env:TETHER_APK_KEY_ALIAS = $env:APK_KEY_ALIAS
+          $env:TETHER_APK_KEY_PASS = $env:APK_KEY_PASSWORD
+          try {
+            ./tools/build-tablet-app.ps1 -Output artifacts
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          } finally {
+            Remove-Item -Force $ks -ErrorAction SilentlyContinue
+          }
+      - name: Verify APK signature and manifest
+        shell: pwsh
+        run: |
+          $apk = 'artifacts\tether-tablet.apk'
+          $certs = & 'tools\toolchain\sdk\build-tools\34.0.0\apksigner.bat' verify --verbose --print-certs $apk 2>&1 | Out-String
+          Write-Host $certs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if ($certs -notmatch 'Signer #1 certificate SHA-256 digest: c08bb985c19974fa414b4fa93ccd4ccc0d9d8805035373ec692dc2b06c4a24d9') {
+            throw 'Release APK is not signed with the v1.0.0-compatible Tether key.'
+          }
+          $version = '${{ steps.version.outputs.version }}'
+          $badging = & 'tools\toolchain\sdk\build-tools\34.0.0\aapt2.exe' dump badging $apk | Out-String
+          Write-Host ($badging -split "`n" | Select-String 'package: name=|sdkVersion:|targetSdkVersion:')
+          if ($badging -notmatch ("versionName='" + [regex]::Escape($version) + "'")) {
+            throw "APK versionName does not match $version"
+          }
+      - name: Install NSIS
+        shell: pwsh
+        run: choco install nsis --no-progress -y
+      - name: Import Windows signing certificate
+        id: cert
+        shell: pwsh
+        env:
+          WINDOWS_CERT_PFX_BASE64: ${{ secrets.WINDOWS_CERT_PFX_BASE64 }}
+          WINDOWS_CERT_PASSWORD: ${{ secrets.WINDOWS_CERT_PASSWORD }}
+        run: |
+          $pfx = Join-Path $env:RUNNER_TEMP 'tether-codesign.pfx'
+          [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:WINDOWS_CERT_PFX_BASE64))
+          try {
+            $pwd = ConvertTo-SecureString $env:WINDOWS_CERT_PASSWORD -AsPlainText -Force
+            $cert = Import-PfxCertificate -FilePath $pfx -CertStoreLocation 'Cert:\CurrentUser\My' -Password $pwd
+            "thumbprint=$($cert.Thumbprint)" >> $env:GITHUB_OUTPUT
+            Write-Host "Imported code-signing certificate $($cert.Thumbprint)"
+          } finally {
+            Remove-Item -Force $pfx -ErrorAction SilentlyContinue
+          }
+      - name: Build Windows installer
+        shell: pwsh
+        run: ./tools/build-installer.ps1 -Version '${{ steps.version.outputs.version }}' -OutDir (Join-Path $PWD 'artifacts')
+      - name: Sign Windows installer
+        shell: pwsh
+        run: ./tools/sign-installer.ps1 -ExePath (Join-Path $PWD 'artifacts\TetherSetup-${{ steps.version.outputs.version }}.exe') -CertificateThumbprint '${{ steps.cert.outputs.thumbprint }}'
+      - name: Generate SPDX SBOM
+        shell: pwsh
+        run: ./tools/generate-sbom.ps1 -Version '${{ steps.version.outputs.version }}' -Output (Join-Path $PWD 'artifacts\tether-sbom.spdx.json')
+      - name: Prepare certificate, checksums and verify signatures
+        shell: pwsh
+        run: |
+          $version = '${{ steps.version.outputs.version }}'
+          $artifacts = Join-Path $PWD 'artifacts'
+          Copy-Item 'docs\assets\tether-code-signing.cer' (Join-Path $artifacts 'tether-code-signing.cer') -Force
+          $names = @("TetherSetup-$version.exe", 'tether-tablet.apk', 'tether-sbom.spdx.json', 'tether-code-signing.cer')
+          $lines = foreach ($name in $names) {
+            $hash = (Get-FileHash -Algorithm SHA256 -Path (Join-Path $artifacts $name)).Hash.ToLowerInvariant()
+            "$hash  $name"
+          }
+          [IO.File]::WriteAllLines((Join-Path $artifacts 'SHA256SUMS.txt'), $lines)
+          Get-Content (Join-Path $artifacts 'SHA256SUMS.txt')
+          $sig = Get-AuthenticodeSignature -FilePath (Join-Path $artifacts "TetherSetup-$version.exe")
+          if (-not $sig.SignerCertificate -or $sig.SignerCertificate.Thumbprint -ne '${{ steps.cert.outputs.thumbprint }}') {
+            throw "Installer signature certificate mismatch: $($sig.Status) $($sig.StatusMessage)"
+          }
+          if (-not $sig.TimeStamperCertificate) {
+            throw 'Installer signature has no timestamp.'
+          }
+          Write-Host "Installer signer: $($sig.SignerCertificate.Subject) ($($sig.SignerCertificate.Thumbprint)), status=$($sig.Status)"
+      - uses: actions/attest-build-provenance@977bb373ede98d70efdf65b84cb5f73e068dcc2a # v3
+        with:
+          subject-path: |
+            artifacts/TetherSetup-${{ steps.version.outputs.version }}.exe
+            artifacts/tether-tablet.apk
+            artifacts/tether-sbom.spdx.json
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: tether-release-${{ steps.version.outputs.version }}
+          path: |
+            artifacts/TetherSetup-${{ steps.version.outputs.version }}.exe
+            artifacts/tether-tablet.apk
+            artifacts/tether-sbom.spdx.json
+            artifacts/tether-code-signing.cer
+            artifacts/SHA256SUMS.txt
+          retention-days: 14
+          if-no-files-found: error
+      - name: Publish GitHub Release
+        if: steps.version.outputs.publish == 'true'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.version.outputs.tag }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          git ls-remote --exit-code --tags origin "refs/tags/$env:TAG" | Out-Null
+          if ($LASTEXITCODE -ne 0) { throw "Tag $env:TAG does not exist on origin. Push the tag before publishing." }
+          $artifacts = Join-Path $PWD 'artifacts'
+          $assets = @(
+            (Join-Path $artifacts "TetherSetup-$env:VERSION.exe"),
+            (Join-Path $artifacts 'tether-tablet.apk'),
+            (Join-Path $artifacts 'SHA256SUMS.txt'),
+            (Join-Path $artifacts 'tether-sbom.spdx.json'),
+            (Join-Path $artifacts 'tether-code-signing.cer')
+          )
+          $notes = @'
+          ## Tether __VERSION__
+
+          Release highlights and changes are in the [CHANGELOG](https://github.com/ByteBasata/tether/blob/__TAG__/CHANGELOG.md).
+
+          ### Verification
+          - Compare every downloaded asset with `SHA256SUMS.txt`.
+          - The Windows installer is Authenticode-signed with ByteBasata's self-signed release certificate (`tether-code-signing.cer`). SmartScreen may still warn until the certificate builds reputation; install the `.cer` into Trusted Root if you want Windows to show a trusted chain.
+          - The Android APK keeps the same Tether signing key as v1.0.0, so it upgrades in place.
+          - Build provenance attestations are attached to the installer, APK and SBOM: `gh attestation verify <file> --repo ByteBasata/tether`.
+          '@
+          $notes = $notes.Replace('__VERSION__', $env:VERSION).Replace('__TAG__', $env:TAG)
+          $notesPath = Join-Path $env:RUNNER_TEMP 'release-notes.md'
+          [IO.File]::WriteAllText($notesPath, $notes)
+          $ghArgs = @('release', 'create', $env:TAG) + $assets + @('--repo', $env:GITHUB_REPOSITORY, '--title', "Tether $env:VERSION", '--notes-file', $notesPath)
+          & gh @ghArgs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

@@ -10,7 +10,7 @@ RequestExecutionLevel user
 AutoCloseWindow true
 
 !ifndef APP_VERSION
-  !define APP_VERSION "1.0.0"
+  !define APP_VERSION "1.0.1"
 !endif
 !ifndef STAGE_DIR
   !error "STAGE_DIR must be defined"
@@ -31,8 +31,8 @@ VIAddVersionKey "ProductName" "Tether"
 VIAddVersionKey "FileDescription" "Tether ${APP_VERSION} Installer"
 VIAddVersionKey "FileVersion" "${APP_VERSION}"
 VIAddVersionKey "ProductVersion" "${APP_VERSION}"
-VIAddVersionKey "CompanyName" "Tether"
-VIAddVersionKey "LegalCopyright" "Tether"
+VIAddVersionKey "CompanyName" "ByteBasata"
+VIAddVersionKey "LegalCopyright" "Copyright (c) ByteBasata and Tether contributors"
 
 !include "FileFunc.nsh"
 

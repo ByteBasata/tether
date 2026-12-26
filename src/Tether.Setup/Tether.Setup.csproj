@@ -13,9 +13,7 @@
     <ApplicationIcon>..\Tether.App\AppIcon.ico</ApplicationIcon>
     <Product>Tether Setup</Product>
     <AssemblyTitle>Tether Setup</AssemblyTitle>
-    <Version>1.0.0</Version>
     <Description>Tether installer and updater built with Tether's native glass design system.</Description>
-    <Deterministic>true</Deterministic>
   </PropertyGroup>
 
   <ItemGroup>

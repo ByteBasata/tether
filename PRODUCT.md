@@ -48,9 +48,9 @@ The PC is the local server (`TCP 8099`) and the tablet is the control surface. E
 
 ## Evidence on Hand
 
-- Desktop WPF app: `src/Tether.App` (`v1.0.0`, `.NET 10`).
-- Custom WPF Installer: `src/Tether.Setup` + `tools/build-installer.ps1` -> `TetherSetup-1.0.0.exe` (fast `zlib` SFX, ~3s launch, foreground Z-order #1).
-- Android Companion: `src/Tether.Tablet` -> signed `artifacts/tether-tablet.apk`, version `1.0.0` (`versionCode 1`).
+- Desktop WPF app: `src/Tether.App` (`v1.0.1`, `.NET 10`).
+- Custom WPF Installer: `src/Tether.Setup` + `tools/build-installer.ps1` -> `TetherSetup-1.0.1.exe` (fast `zlib` SFX, ~3s launch, foreground Z-order #1).
+- Android Companion: `src/Tether.Tablet` -> signed `artifacts/tether-tablet.apk`, version `1.0.1` (`versionCode 2`).
 - Verification suite: `tests/Tether.Media.Tests` (`205 passed, 0 failed`).
 - Real runtime metrics (`fps`, `kbPerSecond`, `latencyMs`, `cpuPct`, `ramPct`, `pcVol`, `fileCount`) come directly from live servers.
 
