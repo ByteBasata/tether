@@ -97,7 +97,7 @@ jobs:
           & 'tools\toolchain\sdk\build-tools\34.0.0\apksigner.bat' verify --verbose --print-certs 'artifacts\tether-tablet.apk'
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           & 'tools\toolchain\sdk\build-tools\34.0.0\aapt2.exe' dump badging 'artifacts\tether-tablet.apk' | Select-String 'package: name=|sdkVersion:|targetSdkVersion:'
-      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: tether-tablet-apk
           path: artifacts/tether-tablet.apk
