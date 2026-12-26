@@ -92,7 +92,6 @@ docs/ARCHITECTURE.md      Deep technical architecture & complete HTTP API specif
 docs/index.html           GitHub Pages showcase (real screenshots, features, download links)
 docs/screenshots          Real captures of the built desktop app used on the website
 AGENTS.md                 AI coding-agent guardrails, invariants & extension recipes
-HANDOFF.md                Current verified state, device setup & operational handoff
 DESIGN.md                 "Projection Booth at Dusk" visual design specification
 PRODUCT.md                Product purpose, users, scope & brand commitments
 ```
@@ -125,7 +124,6 @@ Security policy and disclosure steps are in [SECURITY.md](SECURITY.md).
 | Document | Audience | Contents |
 | --- | --- | --- |
 | [AGENTS.md](AGENTS.md) | AI agents & contributors | Hard invariants, test guards, pitfalls, where-to-edit recipes |
-| [HANDOFF.md](HANDOFF.md) | Next engineer / session | Verified state, exact hardware ADB procedure, open items |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Systems engineers | Diagrams, full HTTP API spec, file-by-file map, security model |
 | [DESIGN.md](DESIGN.md) | UI/UX designers | Visual language, tokens, glass surfaces, typography, motion |
 | [PRODUCT.md](PRODUCT.md) | Product owners | Positioning, user workflows, brand rules & accessibility |

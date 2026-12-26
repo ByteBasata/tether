@@ -28,5 +28,8 @@ tools/toolchain/
 # Local AI session checkpoints and temporary maps
 .ai/
 
+# Local-only operational handoff (kept on disk, never committed)
+HANDOFF.md
+
 # Local design-tool runtime state
 .impeccable/
