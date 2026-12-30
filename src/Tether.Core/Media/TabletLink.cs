@@ -71,8 +71,9 @@ public sealed class TabletLinkOptions
 
     /// <summary>
     /// How many approval prompts the link puts on the tablet before it stops
-    /// asking. One is enough: a person who missed the prompt can start the
-    /// link again from the app instead of being asked all evening.
+    /// asking. Zero (the default) never stops: the link keeps asking with a
+    /// growing wait, so the tablet is picked up again without anyone pressing
+    /// a button when the person finally taps Allow.
     /// </summary>
     public int ApprovalGiveUpAfter { get; set; } = TabletLink.DefaultApprovalGiveUpAfter;
 
@@ -147,9 +148,11 @@ public sealed class TabletLink : IDisposable
 
     /// <summary>
     /// How many approval prompts the link puts on the tablet before it stops
-    /// asking. One prompt is enough; the app offers a way to ask again.
+    /// asking. Zero means never give up: a missed prompt only makes the next
+    /// ask wait longer (30 seconds, doubling up to 10 minutes), so the link
+    /// recovers on its own instead of waiting for a manual "Try again".
     /// </summary>
-    public const int DefaultApprovalGiveUpAfter = 1;
+    public const int DefaultApprovalGiveUpAfter = 0;
 
     /// <summary>How long the link waits for the answer of the tablet.</summary>
     public static readonly TimeSpan DefaultProbeTimeout = TimeSpan.FromSeconds(5);
@@ -445,10 +448,9 @@ public sealed class TabletLink : IDisposable
                     if (ignoredApprovals < 30) ignoredApprovals++;
                     if (_options.ApprovalGiveUpAfter > 0 && ignoredApprovals >= _options.ApprovalGiveUpAfter)
                     {
-                        // The person did not answer the prompt. Asking again on
-                        // a timer is what made the tablet repeat the question
-                        // all evening, so the link goes quiet here and the app
-                        // offers a clear way to ask once more.
+                        // Only an explicit limit on prompts stops the link here.
+                        // With the default of zero the loop below keeps waiting
+                        // with a growing backoff and asks again on its own.
                         SetState(TabletLinkState.ApprovalIgnored, ApprovalIgnoredDetail(host, port));
                         return;
                     }

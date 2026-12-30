@@ -289,6 +289,7 @@ public sealed partial class MediaWorkspace : UserControl, IDisposable
 
         BuildLayout();
         MediaHttpServer.ClientConnectedIp += OnTabletAddressSeen;
+        if (_discovery is not null) _discovery.TabletSeen += OnTabletAddressSeen;
         if (_stream is not null)
         {
             _stream.RemoteControl.InputEnabled = _options.RemoteControlEnabled;
@@ -467,9 +468,18 @@ public sealed partial class MediaWorkspace : UserControl, IDisposable
                 .EnsureAsync(MediaFirewall.DefaultScreenPort, _options.DevicePort, WorkToken)
                 .ConfigureAwait(true);
             App.Log("Firewall: " + result.Message);
-            if (!result.Success && !_disposed)
+            bool publicProfile = MediaFirewall.IsPublicProfileActive();
+            if (publicProfile) App.Log("Firewall: a Public network profile is active; tablet may be blocked.");
+            if (!_disposed)
             {
-                Feedback("Firewall: " + result.Message);
+                if (!result.Success)
+                {
+                    Feedback("Firewall: " + result.Message);
+                }
+                else if (publicProfile)
+                {
+                    Feedback("Firewall: " + MediaFirewall.PublicProfileWarning);
+                }
             }
         }
         catch (OperationCanceledException)
@@ -739,6 +749,7 @@ public sealed partial class MediaWorkspace : UserControl, IDisposable
         if (_stream is not null) _stream.PreviewActive = false;
         StopLink();
         MediaHttpServer.ClientConnectedIp -= OnTabletAddressSeen;
+        if (_discovery is not null) _discovery.TabletSeen -= OnTabletAddressSeen;
         if (_stream is not null)
         {
             _stream.Reverse.Screen.FrameArrived -= OnTabletFrame;

@@ -39,6 +39,7 @@ public sealed class MediaDiscovery : IDisposable
 
     private readonly object _gate = new();
     private readonly int _streamPort;
+    private readonly int _listenPort;
     private UdpClient? _socket;
     private CancellationTokenSource? _work;
     private Task? _loop;
@@ -47,13 +48,29 @@ public sealed class MediaDiscovery : IDisposable
     /// <summary>Creates the responder for the one media port.</summary>
     /// <param name="streamPort">The TCP port the tablet opens after it heard the answer.</param>
     public MediaDiscovery(int streamPort = MediaFirewall.DefaultScreenPort)
+        : this(streamPort, Port)
+    {
+    }
+
+    /// <summary>
+    /// Creates a responder on a chosen UDP port. The production responder uses
+    /// <see cref="Port"/>; the tests pick their own port so a running Tether on
+    /// the same machine never answers the test's question instead.
+    /// </summary>
+    internal MediaDiscovery(int streamPort, int listenPort)
     {
         if (streamPort is < 1 or > 65535)
         {
             throw new ArgumentOutOfRangeException(nameof(streamPort), streamPort, "The port must be between 1 and 65535.");
         }
 
+        if (listenPort is < 1 or > 65535)
+        {
+            throw new ArgumentOutOfRangeException(nameof(listenPort), listenPort, "The port must be between 1 and 65535.");
+        }
+
         _streamPort = streamPort;
+        _listenPort = listenPort;
     }
 
     /// <summary>True while the responder listens.</summary>
@@ -61,6 +78,13 @@ public sealed class MediaDiscovery : IDisposable
 
     /// <summary>Why the responder could not start, or <c>null</c> when it is healthy.</summary>
     public string? LastError { get; private set; }
+
+    /// <summary>
+    /// Raised with the tablet's address whenever a tablet on the local network
+    /// asks for this PC, so the device link can follow the tablet when its
+    /// address changes without the person typing it again.
+    /// </summary>
+    public event Action<string>? TabletSeen;
 
     /// <summary>The answer the PC sends back, for one address of this machine.</summary>
     /// <param name="address">The address of the interface the question arrived on.</param>
@@ -112,7 +136,7 @@ public sealed class MediaDiscovery : IDisposable
             {
                 var socket = new UdpClient(AddressFamily.InterNetwork);
                 socket.Client.SetSocketOption(SocketOptionLevel.Socket, SocketOptionName.ReuseAddress, true);
-                socket.Client.Bind(new IPEndPoint(IPAddress.Any, Port));
+                socket.Client.Bind(new IPEndPoint(IPAddress.Any, _listenPort));
                 socket.Client.ReceiveTimeout = ReceiveTimeout;
 
                 _socket = socket;
@@ -122,7 +146,7 @@ public sealed class MediaDiscovery : IDisposable
             }
             catch (Exception ex)
             {
-                LastError = "Discovery could not listen on UDP " + Port + ": " + ex.Message;
+                LastError = "Discovery could not listen on UDP " + _listenPort + ": " + ex.Message;
                 _socket = null;
             }
         }
@@ -170,6 +194,8 @@ public sealed class MediaDiscovery : IDisposable
                 // on, so the tablet gets the address that really reaches it.
                 string? address = LocalAddressFor(result.RemoteEndPoint.Address);
                 if (address is null) continue;
+
+                try { TabletSeen?.Invoke(result.RemoteEndPoint.Address.ToString()); } catch { /* the answer still goes out */ }
 
                 byte[] answer = Encoding.UTF8.GetBytes(Answer(address));
                 await socket.SendAsync(answer, answer.Length, result.RemoteEndPoint).ConfigureAwait(false);

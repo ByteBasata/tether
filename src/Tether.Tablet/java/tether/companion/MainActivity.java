@@ -321,6 +321,8 @@ public class MainActivity extends Activity {
     private boolean systemReceiverRegistered;
     private int offlineStreak;
     private long lastAutoDiscoverMs;
+    private boolean hasSyncedSound;
+    private boolean lastSyncedSound;
     private boolean webPageLoaded;
 
     private final Runnable delayedWakeRunnable = new Runnable() {
@@ -332,6 +334,7 @@ public class MainActivity extends Activity {
                 pcmAudio.restart(host, screenPort);
             }
             if (!host.isEmpty()) pollStatusOnce();
+            else maybeRediscoverPc();
             syncHeroPreviewStream();
         }
     };
@@ -349,7 +352,9 @@ public class MainActivity extends Activity {
         @Override
         public void run() {
             if (!pollingActive) return;
-            if (!host.isEmpty() && web != null && web.getVisibility() != View.VISIBLE) {
+            if (host.isEmpty()) {
+                maybeRediscoverPc();
+            } else if (web != null && web.getVisibility() != View.VISIBLE) {
                 pcClient.fetchStatus(host, screenPort, new PcClient.Callback() {
                     @Override
                     public void onStatus(PcClient.Status status) {
@@ -634,6 +639,7 @@ public class MainActivity extends Activity {
 
     private void onSystemWakeOrNetwork() {
         offlineStreak = 0;
+        lastAutoDiscoverMs = 0;
         if (web != null) {
             try {
                 web.onResume();
@@ -649,6 +655,7 @@ public class MainActivity extends Activity {
             pcmAudio.restart(host, screenPort);
         }
         if (!host.isEmpty()) pollStatusOnce();
+        else maybeRediscoverPc();
         if (activityResumed && !onConnectTab && (web == null || web.getVisibility() != View.VISIBLE)
                 && scanner == null && !host.isEmpty() && lastStatus.reachable && lastStatus.screen) {
             previewClient.restart(host, screenPort);
@@ -3281,7 +3288,7 @@ public class MainActivity extends Activity {
                 openStreamLabel.setText("Enter pairing PIN");
                 showPinPromptDialog();
             } else {
-                if (!host.isEmpty() && activityResumed) {
+                if (activityResumed) {
                     offlineStreak++;
                     long nowMs = SystemClock.elapsedRealtime();
                     if (offlineStreak >= 3 && !discovering && nowMs - lastAutoDiscoverMs > 15000) {
@@ -3372,9 +3379,17 @@ public class MainActivity extends Activity {
         }
 
         if (s.reachable) {
-            syncNativeAudioAndService(s.sound);
+            if (!hasSyncedSound || lastSyncedSound != s.sound) {
+                hasSyncedSound = true;
+                lastSyncedSound = s.sound;
+                syncNativeAudioAndService(s.sound);
+            }
         } else if (s.httpCode == 401) {
-            syncNativeAudioAndService(false);
+            if (!hasSyncedSound || lastSyncedSound) {
+                hasSyncedSound = true;
+                lastSyncedSound = false;
+                syncNativeAudioAndService(false);
+            }
         }
         syncHeroPreviewStream();
         updateHeroSurfaceMode();
@@ -3488,9 +3503,18 @@ public class MainActivity extends Activity {
 
     // ----- Discovery & Connection --------------------------------------------
 
+    private void maybeRediscoverPc() {
+        if (!activityResumed || discovering || !host.isEmpty()) return;
+        long nowMs = SystemClock.elapsedRealtime();
+        if (nowMs - lastAutoDiscoverMs < 10000) return;
+        lastAutoDiscoverMs = nowMs;
+        findOnNetwork(false);
+    }
+
     private void findOnNetwork(final boolean asked) {
         if (discovering) return;
         discovering = true;
+        lastAutoDiscoverMs = SystemClock.elapsedRealtime();
         discoverStatus.setText(R.string.searching);
 
         Discovery.find(4500, new Discovery.Callback() {

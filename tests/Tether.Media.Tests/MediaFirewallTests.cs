@@ -254,6 +254,21 @@ public static class MediaFirewallTests
             string live = MediaFirewall.InternetOnlyRanges();
             Check(!live.Contains("LocalSubnet", StringComparison.OrdinalIgnoreCase),
                 "live outbound block ranges must never be LocalSubnet: " + live);
+            Check(live == MediaFirewall.PublicOnlyFallbackRanges,
+                "live outbound block ranges must stay static so adapter changes never invalidate the rule");
+        }),
+
+        ("the public network warning check answers and never throws", () =>
+        {
+            bool first = MediaFirewall.IsPublicProfileActive();
+            bool second = MediaFirewall.IsPublicProfileActive();
+            Check(first == second, "the public profile answer has to stay stable between reads");
+            Check(!string.IsNullOrWhiteSpace(MediaFirewall.PublicProfileWarning),
+                "the public profile warning needs a clear message");
+            Check(MediaFirewall.PublicProfileWarning.Contains("Public", StringComparison.OrdinalIgnoreCase),
+                "the warning has to name the Public profile");
+            Check(MediaFirewall.PublicProfileWarning.Contains("Private", StringComparison.OrdinalIgnoreCase),
+                "the warning has to tell the person how to fix it");
         })
     };
 
