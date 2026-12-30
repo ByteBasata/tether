@@ -107,7 +107,13 @@ public static class DiscoveryTests
                 return;
             }
 
-            using var discovery = new MediaDiscovery(8099);
+            // A private test port: a running Tether on this machine shares the
+            // production UDP port and would answer this question instead.
+            const int testPort = 18097;
+            using var discovery = new MediaDiscovery(8099, testPort);
+            string? seenTablet = null;
+            using var seenSignal = new ManualResetEventSlim(false);
+            discovery.TabletSeen += address => { seenTablet = address; seenSignal.Set(); };
             discovery.Start();
             if (!discovery.IsRunning)
             {
@@ -119,7 +125,7 @@ public static class DiscoveryTests
             asker.Client.ReceiveTimeout = 3000;
 
             byte[] question = Encoding.UTF8.GetBytes(MediaDiscovery.Question);
-            asker.Send(question, question.Length, new IPEndPoint(IPAddress.Parse(local), MediaDiscovery.Port));
+            asker.Send(question, question.Length, new IPEndPoint(IPAddress.Parse(local), testPort));
 
             var from = new IPEndPoint(IPAddress.Any, 0);
             byte[] buffer = asker.Receive(ref from);
@@ -131,6 +137,8 @@ public static class DiscoveryTests
                 "the answer has to carry the address the question came in on: " + text);
             Check(text.Contains("port=8099", StringComparison.Ordinal),
                 "the answer has to carry the one port: " + text);
+            Check(seenSignal.Wait(2000), "the PC has to notice the tablet that asked for it");
+            Check(seenTablet == local, "the seen tablet address has to be the asker, got " + (seenTablet ?? "<none>"));
             Console.WriteLine("      (the answer: " + text.Replace("\n", " | ") + ")");
         }),
     };

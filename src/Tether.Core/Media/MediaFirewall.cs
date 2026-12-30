@@ -1,7 +1,5 @@
 using System.Globalization;
 using System.IO;
-using System.Net.NetworkInformation;
-using System.Net.Sockets;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Security.Principal;
@@ -68,8 +66,41 @@ public static class MediaFirewall
         "Tether asks Windows for administrator rights when it starts, so allowing that prompt is enough: " +
         "it opens the stream and the device link, and keeps Tether on the local network only.";
 
+    /// <summary>
+    /// Shown when Windows has at least one connected network marked Public.
+    /// The rules deliberately stay on Private/Domain networks; the person has
+    /// to mark a trusted home network as Private for the tablet to reach Tether.
+    /// </summary>
+    public const string PublicProfileWarning =
+        "Windows marks a connected network as Public. Tether's firewall rules open Private and Domain " +
+        "networks only, so a tablet on that Public network cannot reach this PC. If you trust the " +
+        "network, switch it to Private in Windows Settings.";
+
     /// <summary>True when the current process may change Windows Firewall rules.</summary>
     public static bool IsElevated => Elevation.Value;
+
+    /// <summary>
+    /// Reports whether Windows currently has a Public network profile active.
+    /// Only a read of the firewall policy is made; the call never throws.
+    /// </summary>
+    public static bool IsPublicProfileActive()
+    {
+        if (!OperatingSystem.IsWindows()) return false;
+        object? policy = null;
+        try
+        {
+            policy = CreatePolicy();
+            return Get(policy, "CurrentProfileTypes") is int profiles && (profiles & NetFwProfilePublic) != 0;
+        }
+        catch
+        {
+            return false;
+        }
+        finally
+        {
+            Release(policy);
+        }
+    }
 
     /// <summary>The firewall rule that opens the one media stream port.</summary>
     /// <param name="port">The TCP port the media server listens on.</param>
@@ -148,12 +179,19 @@ public static class MediaFirewall
                     if (Get(rule, "Direction") is not int direction || direction != spec.Direction) return false;
                     if (Get(rule, "Action") is not int action || action != spec.Action) return false;
                     if (Get(rule, "Profiles") is not int profiles || profiles != ProfilesFor(spec)) return false;
-                    if (spec.Program is not null &&
-                        !string.Equals(Get(rule, "ApplicationName") as string, spec.Program, StringComparison.OrdinalIgnoreCase))
-                        return false;
+                    if (Get(rule, "Protocol") is not int protocol || protocol != spec.Protocol) return false;
+                    if (spec.Port is int expectedPort)
+                    {
+                        string actualPort = (Get(rule, "LocalPorts") as string ?? string.Empty).Trim();
+                        if (!string.Equals(actualPort, expectedPort.ToString(CultureInfo.InvariantCulture), StringComparison.Ordinal))
+                            return false;
+                    }
 
-                    // A changed home network changes the range the block covers;
-                    // the rule then has to be written again, once.
+                    // The rule name already carries the program file name, so a
+                    // copy launched from another folder still matches the rule
+                    // that protects that program instead of raising UAC again.
+                    if (spec.Program is not null && !SameProgram(rule, spec.Program)) return false;
+
                     if (!string.Equals(
                             Normalize(Get(rule, "RemoteAddresses") as string),
                             Normalize(spec.RemoteAddresses),
@@ -334,6 +372,16 @@ public static class MediaFirewall
     private static string Normalize(string? addresses) =>
         addresses is null ? string.Empty : addresses.Replace(" ", string.Empty, StringComparison.Ordinal);
 
+    private static bool SameProgram(object rule, string expectedProgram)
+    {
+        string? actual = Get(rule, "ApplicationName") as string;
+        if (string.IsNullOrWhiteSpace(actual)) return false;
+        return string.Equals(
+            Path.GetFileName(actual.Trim()),
+            Path.GetFileName(expectedProgram.Trim()),
+            StringComparison.OrdinalIgnoreCase);
+    }
+
     private static RuleSpec[] BuildSpecs(int streamPort, int devicePort)
     {
         var specs = new List<RuleSpec>
@@ -368,9 +416,9 @@ public static class MediaFirewall
         };
 
         // The program itself is kept off the internet. The rule names the
-        // program, not a port, and the remote scope is everything outside the
-        // local subnets: the tablet, the router and every local address stay
-        // reachable, the public internet does not.
+        // program, not a port, and the remote scope is the static public
+        // ranges: the tablet and every local (RFC1918, loopback, link-local)
+        // address stay reachable, the public internet does not.
         var program = Environment.ProcessPath;
         if (!string.IsNullOrWhiteSpace(program))
         {
@@ -389,9 +437,9 @@ public static class MediaFirewall
     }
 
     /// <summary>
-    /// Public IPv4 ranges outside RFC1918, loopback and link-local. Used as the
-    /// safe fallback for the outbound block rule if the adapter list cannot be
-    /// read, so an error never blocks the local network.
+    /// Public IPv4 ranges outside RFC1918, loopback and link-local. The outbound
+    /// block rule always uses these static ranges, so it never blocks the local
+    /// network and never becomes stale when an adapter or address changes.
     /// </summary>
     internal const string PublicOnlyFallbackRanges =
         "0.0.0.0-9.255.255.255," +
@@ -402,46 +450,12 @@ public static class MediaFirewall
         "192.169.0.0-255.255.255.255";
 
     /// <summary>
-    /// The IPv4 addresses that are not part of a local subnet, as the firewall
-    /// wants them: the public internet, without the house. Both ends are
-    /// included, ranges are comma separated, and anything that is not a
-    /// unicast address of this machine counts as internet.
+    /// The IPv4 ranges the outbound block covers: every public address, while
+    /// RFC1918, loopback and link-local networks stay reachable. The ranges are
+    /// deliberately static so a changed adapter or DHCP lease never makes the
+    /// existing firewall rule look stale and never brings back the UAC prompt.
     /// </summary>
-    internal static string InternetOnlyRanges()
-    {
-        var local = new List<(uint Start, uint End)>();
-        try
-        {
-            foreach (var nic in NetworkInterface.GetAllNetworkInterfaces())
-            {
-                if (nic.OperationalStatus == OperationalStatus.Down) continue;
-                foreach (var unicast in nic.GetIPProperties().UnicastAddresses)
-                {
-                    if (unicast.Address.AddressFamily != AddressFamily.InterNetwork) continue;
-                    byte[] bytes = unicast.Address.GetAddressBytes();
-                    if (bytes.Length != 4) continue;
-
-                    // A 0-bit prefix covers all of IPv4 and would leave nothing
-                    // to block; ignore it instead of inverting the rule.
-                    int bits = unicast.PrefixLength;
-                    if (bits is <= 0 or > 32) continue;
-
-                    uint address = ((uint)bytes[0] << 24) | ((uint)bytes[1] << 16) | ((uint)bytes[2] << 8) | bytes[3];
-                    uint mask = uint.MaxValue << (32 - bits);
-                    local.Add((address & mask, (address & mask) | ~mask));
-                }
-            }
-        }
-        catch
-        {
-            // Never return "LocalSubnet" for an outbound BLOCK rule: that would
-            // block the tablet and allow the internet. Keep RFC1918 + loopback
-            // open and block every public address instead.
-            return PublicOnlyFallbackRanges;
-        }
-
-        return ComplementRanges(local);
-    }
+    internal static string InternetOnlyRanges() => PublicOnlyFallbackRanges;
 
     internal static string ComplementRanges(List<(uint Start, uint End)> local)
     {

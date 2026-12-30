@@ -47,6 +47,7 @@ public static class AdbServiceTests
         ("the adb service never opens a second connection while the link waits", ServiceKeepsOneConnection),
         ("the link hands out its connection so the commands use it", LinkHandsOutItsConnection),
         ("the tablet link stops asking after the approval is ignored", LinkGivesUpAfterIgnoredApproval),
+        ("the tablet link keeps asking after an ignored approval by default", LinkKeepsAskingAfterIgnoredApproval),
         ("changing host on AdbService does not dispose a shared link client", InvalidateDoesNotDisposeSharedClient),
         ("shell arguments are safely single-quoted against shell metacharacters", ShellArgQuotingEscapesMetacharacters),
     };
@@ -328,6 +329,34 @@ public static class AdbServiceTests
 
         Assert(state == TabletLinkState.ApprovalIgnored,
             "the link must transition to ApprovalIgnored after an ignored approval, was " + state);
+    }
+
+    private static void LinkKeepsAskingAfterIgnoredApproval()
+    {
+        using var tablet = new FakeTablet(TabletMode.Refusing);
+        var options = new TabletLinkOptions
+        {
+            ProbeTimeout = TimeSpan.FromMilliseconds(500),
+            ApprovalBackoff = TimeSpan.FromMilliseconds(40),
+            ApprovalBackoffCap = TimeSpan.FromMilliseconds(80),
+            ApprovalRecheck = TimeSpan.FromMilliseconds(40),
+            ReadyRecheck = TimeSpan.FromMilliseconds(100),
+        };
+        using var link = new TabletLink((host, port) => new AdbClient(host, port), options);
+
+        int approvals = 0;
+        link.Changed += state =>
+        {
+            if (state == TabletLinkState.WaitingForApproval) Interlocked.Increment(ref approvals);
+        };
+
+        link.StartAsync(tablet.Host, tablet.Port).GetAwaiter().GetResult();
+        WaitFor(() => Volatile.Read(ref approvals) >= 2, TimeSpan.FromSeconds(15));
+
+        Assert(Volatile.Read(ref approvals) >= 2,
+            "the link stopped asking after " + Volatile.Read(ref approvals) + " approval prompt(s).");
+        Assert(link.State != TabletLinkState.ApprovalIgnored,
+            "the default link must not give up after an ignored prompt, was " + link.State + ".");
     }
 
     private static void InvalidateDoesNotDisposeSharedClient()

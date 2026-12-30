@@ -33,7 +33,14 @@ public sealed partial class MediaWorkspace
 
             _options.DeviceHost = address;
             _options.DevicePort = _options.DevicePort is >= 1 and <= 65535 ? _options.DevicePort : 5555;
-            _store.Save(_options);
+            try
+            {
+                _store.Save(_options);
+            }
+            catch (Exception ex)
+            {
+                App.Log("Could not save the tablet address: " + ex.Message);
+            }
             _adb.Host = address;
             _adb.Port = _options.DevicePort;
 
@@ -117,6 +124,12 @@ public sealed partial class MediaWorkspace
         if (string.IsNullOrWhiteSpace(url))
         {
             Feedback("The link is not ready yet.");
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(_adb.Host))
+        {
+            Feedback("No tablet address yet. Open the Tether link on the tablet once, or type its address under Tablet address.");
             return;
         }
 
